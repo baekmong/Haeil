@@ -11,8 +11,12 @@ const save = () => { if (!EDIT) try { localStorage.setItem(KEY, JSON.stringify(m
 const has = c => EDIT || !!mem.own[c.id];
 const cardOf = id => D.cards.find(c => c.id === id);
 /* 에디터에서 화면의 글자를 바로 고칠 수 있게 표시 */
-const e = (path, v) => EDIT ? `<span class="ed" data-e="${path}" contenteditable="plaintext-only" spellcheck="false">${esc(v)}</span>` : esc(v);
-const T = k => e('text.' + k, D.text[k]), idx = c => D.cards.indexOf(c);
+const zkey = p => p.startsWith('text.') ? p.slice(5) : /\.sub$/.test(p) ? 'sub' : /\.line$/.test(p) ? 'bookLine' : /^themes/.test(p) ? 'theme' : 'name';
+/* 글씨 크기: data.json의 size(%)를 --z-이름 값으로 넣음 */
+const zc = v => Math.min(200, Math.max(50, +v || 100)) / 100;
+function sizes() { const st = $('#stage').style; [...st].filter(k => k.startsWith('--z-')).forEach(k => st.removeProperty(k)); for (const [k, v] of Object.entries(D.size || {})) if (/^\w+$/.test(k)) st.setProperty('--z-' + k, zc(v)); }
+const e = (path, v, z = zkey(path)) => { const f = ` data-z="${z}" style="font-size:calc(1em * var(--z-${z}, 1))"`; return EDIT ? `<span class="ed"${f} data-e="${path}" contenteditable="plaintext-only" spellcheck="false">${esc(v)}</span>` : `<span${f}>${esc(v)}</span>`; };
+const T = (k, z) => e('text.' + k, D.text[k], z), idx = c => D.cards.indexOf(c);
 
 const EMPTY = '<div class="empty"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14l10 26 26 10-26 10-10 26-10-26-26-10 26-10z" fill="#c9995a"/></svg><span>그림 준비 중</span></div>';
 function fit(c) {
@@ -35,7 +39,7 @@ function home() {
   const face = t => { const c = cardOf(t.hero) || D.cards.find(k => k.theme === t.id); return `<span class="disc">${c && c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span>`; };
   $('#home').innerHTML = `<img class="bg" src="img/bg_black.webp" alt=""><div class="hero ${h.mode === 'sil' ? 'cut' : ''}">${art(h)}</div><img class="bg" src="img/fg_snow.webp" alt=""><div class="vt"></div><div class="vb"></div>
     <div class="top"><h1>${T('title')}</h1><span class="chip">${ic('tk', 19)}${T('ticket')}</span><span class="chip">${ic('book', 18)}${own} / ${D.cards.length}</span></div>
-    <div class="rail" id="rail"><button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n % 4 + 1) * 92}px;right:${Math.floor(n / 4) * 74}px">${face(t)}<b>${esc(t.name)}</b></button>`).join('')}</div>
+    <div class="rail" id="rail"><button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n % 4 + 1) * 92}px;right:${Math.floor(n / 4) * 74}px">${face(t)}<b><span style="font-size:calc(1em * var(--z-theme, 1))">${esc(t.name)}</span></b></button>`).join('')}</div>
     <div class="who">${tierHTML(h.rarity, 62)}<div class="nm1">${e(`cards.${idx(h)}.name`, h.name)}</div><div class="sb1">${e(`themes.${ti}.sub`, th.sub)}</div><svg aria-hidden="true" viewBox="0 0 346 10"><path d="M0 5H160M186 5H346" stroke="#e9c48a"/><path d="M173 0l6 5-6 5-6-5z" fill="#e9c48a"/></svg></div>
     <div class="go"><button class="one" data-pull="1">${plate(118, 'ga', ['#2c2420', '#1a1512', '#2c2420'], '#e9c48a')}<b>${T('one')}</b><small>${T('oneSub')}</small></button><button class="ten" data-pull="10">${plate(226, 'gb', ['#fff0c8', '#e3b458', '#b98326'], '#fff3d0')}<b>${T('ten')}</b><small>${T('tenSub')}</small></button></div>
     <div class="pills"><button data-pop="rate">${ic('find', 17)}${T('rate')}</button><button data-pop="hist">${ic('log', 17)}${T('hist')}</button><button class="snd" data-snd aria-pressed="${mem.snd}" aria-label="소리">${ic(mem.snd ? 'on' : 'off', 19)}</button></div>`;
@@ -51,14 +55,14 @@ let bt = 'all', sure = 0;
 const mini = (c, o = {}) => `<button class="mc ${c.rarity}" data-det="${esc(c.id)}" aria-label="${esc(c.name)} ${c.rarity}"><span class="pic2">${art(c)}</span>${tierHTML(c.rarity, 19)}${o.nw ? '<em>NEW</em>' : ''}${o.n > 1 ? `<u>×${o.n}</u>` : ''}<span class="mn">${esc(c.name)}</span></button>`;
 function book() {
   const of = t => t === 'all' ? D.cards : D.cards.filter(c => c.theme === t), l = of(bt).slice().sort((a, b) => RANK[a.rarity] - RANK[b.rarity]), n = D.cards.filter(has).length;
-  $('#book').innerHTML = `<header><h2>${T('nav2')}</h2><div class="mt"><i style="width:${n / Math.max(1, D.cards.length) * 100}%"></i></div><span>${n} / ${D.cards.length}</span></header><div class="tabs">${[{ id: 'all', name: '전체' }, ...D.themes].map(t => `<button data-bt="${esc(t.id)}" aria-pressed="${bt === t.id}">${esc(t.name)} ${of(t.id).filter(has).length}/${of(t.id).length}</button>`).join('')}</div><div class="scroll"><div class="grid">${l.map(c => has(c) ? mini(c, { n: mem.own[c.id] }) : `<div class="lk ${c.rarity}" aria-label="아직 못 뽑은 ${c.rarity} 카드">${tierHTML(c.rarity, 24)}<span>?</span></div>`).join('')}</div></div>`;
+  $('#book').innerHTML = `<header><h2>${T('nav2', 'head')}</h2><div class="mt"><i style="width:${n / Math.max(1, D.cards.length) * 100}%"></i></div><span>${n} / ${D.cards.length}</span></header><div class="tabs">${[{ id: 'all', name: '전체' }, ...D.themes].map(t => `<button data-bt="${esc(t.id)}" aria-pressed="${bt === t.id}">${esc(t.name)} ${of(t.id).filter(has).length}/${of(t.id).length}</button>`).join('')}</div><div class="scroll"><div class="grid">${l.map(c => has(c) ? mini(c, { n: mem.own[c.id] }) : `<div class="lk ${c.rarity}" aria-label="아직 못 뽑은 ${c.rarity} 카드">${tierHTML(c.rarity, 24)}<span>?</span></div>`).join('')}</div></div>`;
 }
 function lines() {
   const l = D.cards.filter(c => c.rarity === 'SSR');
-  $('#lines').innerHTML = `<header><h2>${T('nav3')}</h2></header><div class="scroll">${l.map(c => has(c) ? `<div class="ln"><span class="disc">${c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span><div><small>${esc(c.name)}</small><p>${e(`cards.${idx(c)}.line`, c.line || (EDIT ? '대사를 적어 주세요' : '…'))}</p></div><button data-re="${esc(c.id)}" aria-label="${esc(c.name)} 연출 다시 보기">${ic('play', 18)}</button></div>` : '<div class="ln no"><span class="disc"></span><div><small>SSR</small><p>아직 듣지 못한 대사예요</p></div></div>').join('')}</div>`;
+  $('#lines').innerHTML = `<header><h2>${T('nav3', 'head')}</h2></header><div class="scroll">${l.map(c => has(c) ? `<div class="ln"><span class="disc">${c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span><div><small>${esc(c.name)}</small><p>${e(`cards.${idx(c)}.line`, c.line || (EDIT ? '대사를 적어 주세요' : '…'))}</p></div><button data-re="${esc(c.id)}" aria-label="${esc(c.name)} 연출 다시 보기">${ic('play', 18)}</button></div>` : '<div class="ln no"><span class="disc"></span><div><small>SSR</small><p>아직 듣지 못한 대사예요</p></div></div>').join('')}</div>`;
 }
 function sets() {
-  $('#sets').innerHTML = `<header><h2>${T('nav4')}</h2></header><div class="scroll"><div class="st1"><span>소리</span><button data-snd aria-pressed="${mem.snd}">${mem.snd ? '켜짐' : '꺼짐'}</button></div><div class="st1"><span>모은 카드와 기록</span><button data-reset>${sure ? '한 번 더 누르면 지워져요' : '지우기'}</button></div><p class="nt">카드는 지금 쓰는 브라우저에만 저장돼요. 다른 기기나 다른 브라우저에서는 처음부터 모으게 돼요.</p></div>`;
+  $('#sets').innerHTML = `<header><h2>${T('nav4', 'head')}</h2></header><div class="scroll"><div class="st1"><span>소리</span><button data-snd aria-pressed="${mem.snd}">${mem.snd ? '켜짐' : '꺼짐'}</button></div><div class="st1"><span>모은 카드와 기록</span><button data-reset>${sure ? '한 번 더 누르면 지워져요' : '지우기'}</button></div><p class="nt">카드는 지금 쓰는 브라우저에만 저장돼요. 다른 기기나 다른 브라우저에서는 처음부터 모으게 돼요.</p></div>`;
 }
 const PAGES = { home, book, lines, sets }; let page = 'home';
 function go(p) {
@@ -104,7 +108,7 @@ const POP = {
   rate() { const n = D.themes[theme]; pop(`<h3>${esc(D.text.rate)}</h3><ul>${['SSR', 'SR', 'R'].map(r => `<li>${tierHTML(r, 26)}<span>${+D.rates[r]}%</span></li>`).join('')}</ul><p>${D.onlyTheme ? `지금은 '${esc(n.name)}' 테마 카드만 나와요. 테마는 오른쪽 위 동그라미에서 바꿔요.` : '모든 테마의 카드가 나와요.'}${D.guarantee ? '<br>10회 뽑기는 SR 이상이 1장은 꼭 나와요.' : ''}</p>`); },
   hist() { pop(`<h3>${esc(D.text.hist)}</h3>${mem.hist.length ? mem.hist.map(h => `<div class="hs"><small>${new Date(h.t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small><p>${h.l.map(([r, n]) => `<span class="${r}">${r} ${esc(n)}</span>`).join(', ')}</p></div>`).join('') : '<p>아직 뽑은 카드가 없어요.</p>'}`); }
 };
-function detail(c) { pop(`<div class="big">${c.img ? `<img src="${esc(src(c.img))}" alt="${esc(c.name)}" data-c="${esc(c.id)}">` : EMPTY}</div>${tierHTML(c.rarity, 30)}<h3>${esc(c.name)}</h3>${c.line ? `<p class="q">“${esc(c.line)}”</p>` : ''}${c.desc ? `<p>${esc(c.desc)}</p>` : ''}<button class="gold" data-re="${esc(c.id)}">연출 다시 보기</button>`); }
+function detail(c) { pop(`<div class="big">${c.img ? `<img src="${esc(src(c.img))}" alt="${esc(c.name)}" data-c="${esc(c.id)}">` : EMPTY}</div>${tierHTML(c.rarity, 30)}<h3>${esc(c.name)}</h3>${c.line ? `<p class="q">“${esc(c.line)}”</p>` : ''}${c.desc ? `<p class="ds">${esc(c.desc)}</p>` : ''}<button class="gold" data-re="${esc(c.id)}">연출 다시 보기</button>`); }
 
 /* ===== 소리: 아주 작은 노크와 반짝임 ===== */
 let ac;
@@ -153,13 +157,21 @@ if (EDIT) {
   document.documentElement.classList.add('edit');
   document.addEventListener('input', ev => { const x = ev.target.closest('.ed'); if (x) parent.postMessage({ gacha: 'text', path: x.dataset.e, value: x.innerText.replace(/\n$/, '') }, location.origin); });
   document.addEventListener('keydown', ev => { const x = ev.target.closest('.ed'); if (!x) return; ev.stopPropagation(); if (ev.key === 'Enter' && !/\.line$/.test(x.dataset.e)) { ev.preventDefault(); x.blur(); } }, true);
+  /* 글자를 누르면 뜨는 크기 버튼 */
+  const bar = document.createElement('div'); bar.id = 'zb'; bar.hidden = true; bar.innerHTML = '<button data-d="-5" aria-label="글씨 작게">−</button><b></b><button data-d="5" aria-label="글씨 크게">+</button>'; $('#stage').append(bar); let on = null;
+  const place = () => { if (!on || !on.isConnected) return void (bar.hidden = true); const a = on.getBoundingClientRect(), s = $('#stage').getBoundingClientRect(), k = s.width / 390, y = (a.top - s.top) / k; bar.hidden = false; bar.querySelector('b').textContent = Math.round((D.size?.[on.dataset.z] ?? 100)) + '%'; bar.style.left = Math.max(6, Math.min(390 - 156, (a.left + a.width / 2 - s.left) / k - 75)) + 'px'; bar.style.top = (y > 64 ? y - 56 : (a.bottom - s.top) / k + 10) + 'px'; };
+  document.addEventListener('focusin', ev => { const x = ev.target.closest('.ed'); if (x) { on = x; place(); } }); document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement.closest('.ed')) { on = null; bar.hidden = true; } }));
+  document.addEventListener('input', () => on && place());
+  bar.addEventListener('pointerdown', ev => ev.preventDefault()); bar.addEventListener('mousedown', ev => ev.preventDefault());
+  bar.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b || !on) return; const z = on.dataset.z; D.size = D.size || {}; D.size[z] = Math.min(200, Math.max(50, (D.size[z] ?? 100) + +b.dataset.d)); sizes(); place(); parent.postMessage({ gacha: 'size', key: z, value: D.size[z] }, location.origin); });
   addEventListener('message', ev => {
     if (ev.source !== parent || ev.origin !== location.origin || !ev.data) return; const m = ev.data;
-    if (m.gacha === 'data') { D = m.data; if (theme >= D.themes.length) theme = 0; if (m.theme != null) theme = m.theme; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
+    if (m.gacha === 'data') { D = m.data; sizes(); if (m.page) $('#pop').hidden = true; if (theme >= D.themes.length) theme = 0; if (m.theme != null) theme = m.theme; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
     if (m.gacha === 'play') start([{ c: cardOf(m.id) }], { solo: true, at: m.at });
+    if (m.gacha === 'show') { $('#pop').hidden = true; if (m.what === 'detail') { end(); detail(cardOf(m.id)); } else { start(Array.from({ length: 10 }, (_, i) => ({ c: D.cards[i % D.cards.length] })), { n: 10, at: 99 }); if (m.what === 'result') result(); else $('.nx').hidden = false; } }
     if (m.gacha === 'pull') start(Array.from({ length: 10 }, () => ({ c: pickCard(roll()) })), { n: 10 });
   });
   parent.postMessage({ gacha: 'ready' }, location.origin);
 } else {
-  fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; const live = D.themes.filter(t => D.cards.some(c => c.theme === t.id)); if (live.length) D.themes = live; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+  fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; sizes(); const live = D.themes.filter(t => D.cards.some(c => c.theme === t.id)); if (live.length) D.themes = live; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }

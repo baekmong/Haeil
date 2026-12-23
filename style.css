@@ -46,6 +46,7 @@ h1,h2,h3,p,ul{margin:0;padding:0}
 .go button{position:relative;width:118px;height:68px}
 .go .ten{width:226px;color:#2b1a04}
 .pl{position:absolute;inset:0;width:100%;height:100%}
+.go,.top,.pills,#nav,.th b{white-space:nowrap}
 .go b,.go small{position:relative;display:block}
 .go b{font-size:21px;font-weight:800;line-height:1.2}.go .ten b{font-size:23px}
 .go small{font-size:13px;line-height:1.35}
@@ -72,7 +73,7 @@ h2{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:26px;line-height
 .pic2{display:block;width:100%;height:100%;border-radius:6px;overflow:hidden;background:#17110e}
 .pic2 img{width:100%;height:100%;object-fit:cover;display:block}
 .mc .tr{position:absolute;left:6px;top:4px;filter:drop-shadow(0 1px 2px #000) drop-shadow(0 0 3px #000)}
-.mn{position:absolute;left:3px;right:3px;bottom:3px;padding:16px 4px 6px;border-radius:0 0 6px 6px;background:linear-gradient(transparent,rgba(12,9,8,.92) 55%);text-align:center;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn{position:absolute;left:3px;right:3px;bottom:3px;padding:16px 4px 6px;border-radius:0 0 6px 6px;background:linear-gradient(transparent,rgba(12,9,8,.92) 55%);text-align:center;font-size:calc(12px * var(--z-cardName,1));line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc em,.nw{font-style:normal;background:#d8344c;color:#fff;border-radius:9px;font-size:11px;font-weight:800;padding:2px 7px}
 .mc em{position:absolute;right:-5px;top:-7px;z-index:2}
 .nw{font-family:'Gothic A1',sans-serif;vertical-align:middle;margin-left:8px;font-size:12px}
@@ -98,8 +99,8 @@ h2{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:26px;line-height
 .res h2{font-size:30px}
 .rows{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .rows>div{display:flex;justify-content:center;gap:9px}
-.rows .mc{width:83px;animation:deal .4s cubic-bezier(.2,1.3,.5,1) backwards}.rows .mn{font-size:11px}
-.one1 .mc{width:230px}.one1 .mn{font-size:20px;padding-bottom:12px}
+.rows .mc{width:83px;animation:deal .4s cubic-bezier(.2,1.3,.5,1) backwards}.rows .mn{font-size:calc(11px * var(--z-cardName,1))}
+.one1 .mc{width:230px}.one1 .mn{font-size:calc(20px * var(--z-cardName,1));padding-bottom:12px}
 @keyframes deal{from{transform:translateY(40px) scale(.5) rotate(-10deg);opacity:0}}
 .rb{display:flex;gap:10px;width:100%}.rb button{flex:1;height:58px;font-size:18px;background:#2a201a;box-shadow:inset 0 0 0 1px #e9c48a;border-radius:8px}
 .gold,.rb .gold{background:linear-gradient(120deg,#fff0c8,#e3b458 50%,#b98326);color:#2b1a04;box-shadow:none}
@@ -111,7 +112,8 @@ h3{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:24px;line-height
 .box p{font-size:15px;line-height:1.65;color:#e8d8c3}.box ul{list-style:none;margin-bottom:14px}
 .box li{display:flex;justify-content:space-between;align-items:center;font-size:19px;padding:8px 0;border-bottom:1px solid #3a2c22}
 .big{margin:-24px -22px 14px;background:#0c0908;border-radius:10px 10px 0 0;overflow:hidden;min-height:180px;display:grid}.big img{width:100%;max-height:470px;object-fit:contain;display:block}
-.box .q{font-family:'Nanum Myeongjo',serif;font-size:18px;white-space:pre-line;color:#ffe2ac;margin-bottom:6px}
+.box .ds{font-size:calc(15px * var(--z-desc,1))}
+.box .q{font-family:'Nanum Myeongjo',serif;font-size:calc(18px * var(--z-bookLine,1));white-space:pre-line;color:#ffe2ac;margin-bottom:6px}
 .box>.gold{width:100%;height:50px;border-radius:8px;margin-top:16px;font-size:16px}
 .hs{padding:10px 0;border-bottom:1px solid #3a2c22}.hs small{font-size:13px;color:#cdb898}.hs .SSR{color:#ffb7da}.hs .SR{color:#ffd277}
 /* 에디터에서만 */
@@ -138,7 +140,7 @@ canvas{left:0;top:0;width:390px;height:844px;pointer-events:none}
 .isfull .gl{z-index:1}.isfull .shade,.isfull .fx,.isfull .say,.isfull .info,.isfull .flash{z-index:2}
 .hbg{inset:0;width:390px;height:844px;object-fit:cover}
 .shade{left:0;right:0;bottom:var(--c);height:420px;background:linear-gradient(transparent,rgba(12,9,8,.95) 70%)}
-.say{left:20px;right:20px;bottom:calc(var(--c) + 96px);text-align:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:25px;line-height:1.55;white-space:pre-line;color:#fff;text-shadow:0 0 14px rgba(0,0,0,.95),0 2px 5px #000}
+.say{left:20px;right:20px;bottom:calc(var(--c) + 96px);text-align:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:calc(25px * var(--z-say,1));line-height:1.55;white-space:pre-line;color:#fff;text-shadow:0 0 14px rgba(0,0,0,.95),0 2px 5px #000}
 .flash{inset:0;background:#fff;opacity:0}
 .cardw{left:77px;top:214px;width:236px;height:330px;perspective:1100px}
 .card{position:absolute;inset:0;transform-style:preserve-3d}
@@ -154,3 +156,5 @@ canvas{left:0;top:0;width:390px;height:844px;pointer-events:none}
 .nm{font-family:'Nanum Myeongjo',serif;font-weight:800}
 .st{letter-spacing:.16em;margin-right:-.16em}
 .rule{height:10px}
+#zb{position:absolute;z-index:40;display:flex;align-items:center;height:46px;width:150px;border-radius:10px;background:#fff;color:#2a211b;box-shadow:0 3px 14px rgba(0,0,0,.6)}
+#zb button{width:48px;height:46px;font-size:24px;font-weight:800}#zb b{flex:1;text-align:center;font-size:15px}
