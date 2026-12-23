@@ -1,6 +1,8 @@
 {
  "version": 1,
  "text": {
+  "got": "획득",
+  "not": "미획득",
   "game": "이렇게 다정한 오빠가 보스일 리 없어!",
   "title": "뽑기",
   "ticket": "무제한",
@@ -839,5 +841,11 @@
   "tmy05krkzu73w-my05krkzyp11",
   "tmy05krkzu73w-my05krqhfkw7"
  ],
- "first": "tmy05kr1swrjb"
+ "first": "tmy05kr1swrjb",
+ "snd": {
+  "R": "noir",
+  "SR": "heart",
+  "SSR": "xmas"
+ },
+ "vol": 55
 }
