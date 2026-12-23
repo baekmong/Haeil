@@ -825,7 +825,16 @@
   "ten": 85,
   "tenSub": 80,
   "oneSub": 80,
-  "one": 85
+  "one": 85,
+  "title": 90,
+  "ticket": 90,
+  "nav1": 85,
+  "nav2": 85,
+  "nav3": 85,
+  "result": 85,
+  "next": 90,
+  "got": 80,
+  "not": 80
  },
  "pins": [
   "tmy05kr1swrjb-my05kr1szo3c",
