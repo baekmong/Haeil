@@ -97,7 +97,7 @@ function draw(n) {
 }
 let run = null;
 function start(list, o = {}) {
-  end(); const w = $('#play'); w.hidden = false; run = { list, i: 0, n: o.n, solo: o.solo, s: null };
+  end(); trySound(null); const w = $('#play'); w.hidden = false; run = { list, i: 0, n: o.n, solo: o.solo, s: null };
   w.innerHTML = `<div id="host"></div><div class="cnt"></div><button class="skip" data-skip>SKIP</button><div class="nx" hidden><span>${T('next')}</span></div><button class="allb" data-skip ${list.length > 1 ? '' : 'hidden'}>${T('all')}</button>`;
   step(o.at);
 }
@@ -106,12 +106,12 @@ function step(at) {
   if (nw) s.el.querySelector('.nm').insertAdjacentHTML('beforeend', '<em class="nw">NEW</em>');
   $('.cnt').innerHTML = list.length > 1 ? list.map((x, k) => `<i class="${k < i ? x.c.rarity : k === i ? 'now' : ''}"></i>`).join('') : ''; $('.nx').hidden = true;
   s.done = () => { if (!run || run.s !== s) return; $('.nx').hidden = false; if (list.length === 1) $('.nx span').innerHTML = run.solo ? '화면을 눌러 닫기' : '화면을 눌러 계속'; const d = $('.cnt .now'); if (d) d.className = 'now ' + c.rarity; };
-  if (at != null) { s.seek(at); s.stop(); } else s.play(i ? s.c.quick : 0);
+  if (at != null) { s.seek(at); s.stop(); } else { if (i) hush(.25); s.play(i ? s.c.quick : 0); }
 }
-function next() { if (!run) return; const s = run.s; if (s.on) { if (s.tier === 'SSR' && s.t < 6.9) return s.seek(6.9); return s.finish(); } if (s.t < s.c.end) return; if (++run.i < run.list.length) step(); else run.solo ? end(true) : result(); }
-function end(home) { if (run && run.s) { run.s.done = null; run.s.stop(); } run = null; $('#play').hidden = true; $('#play').innerHTML = ''; if (home) go(page); }
+function next() { if (!run) return; const s = run.s; if (s.on) { if (s.tier === 'SSR' && s.t < 6.9) { hush(); return s.seek(6.9); } land(s.tier); return s.finish(); } if (s.t < s.c.end) return; if (++run.i < run.list.length) step(); else run.solo ? end(true) : result(); }
+function end(home) { hush(.12); if (run && run.s) { run.s.done = null; run.s.stop(); } run = null; $('#play').hidden = true; $('#play').innerHTML = ''; if (home) go(page); }
 function result() {
-  const { list, n } = run; if (run.solo) return end(true); if (run.s) { run.s.done = null; run.s.stop(); } let k = 0;
+  const { list, n } = run; if (run.solo) return end(true); if (run.s) { run.s.done = null; run.s.stop(); } deal(list.length); let k = 0;
   $('#play').innerHTML = `<div class="res"><h2>${T('result')}</h2><div class="rows${list.length === 1 ? ' one1' : ''}">${(list.length === 10 ? [3, 4, 3] : [list.length]).map(m => `<div>${list.slice(k, k += m).map(x => mini(x.c, { nw: x.nw })).join('')}</div>`).join('')}</div><div class="rb"><button data-end>${T('back')}</button><button class="gold" data-pull="${n}">${T('again')}</button></div></div>`;
   $$('.rows .mc').forEach((b, i) => b.style.animationDelay = i * 55 + 'ms');
 }
@@ -124,22 +124,11 @@ const POP = {
 };
 function detail(c) { pop(`<div class="big">${c.img ? `<img src="${esc(src(c.img))}" alt="${esc(c.name)}" data-c="${esc(c.id)}">` : EMPTY}</div>${tierHTML(c.rarity, 30)}<h3>${esc(c.name)}</h3>${c.line ? `<p class="q">“${esc(c.line)}”</p>` : ''}${c.desc ? `<p class="ds">${esc(c.desc)}</p>` : ''}<button class="gold" data-re="${esc(c.id)}">연출 다시 보기</button>`); }
 
-/* ===== 소리: 아주 작은 노크와 반짝임 ===== */
-let ac;
-function tone(f, at, len, vol, type = 'sine', to) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .02); }
-function cue(tier, a, b) {
-  if (!mem.snd || !ac) return; const hit = k => a < k && b >= k, ch = (l, v) => l.forEach((f, i) => tone(f, i * .08, .9, v));
-  if (hit(.65) || hit(.93)) { tone(210, 0, .07, .16, 'triangle', 120); tone(900, 0, .02, .03, 'triangle'); }
-  if (tier === 'R' && hit(3)) ch([784, 1175], .05);
-  if (tier === 'SR') { if (hit(2.1)) ch([659, 988], .05); if (hit(4)) ch([523, 659, 784, 1047], .07); }
-  if (tier === 'SSR') { if (hit(2)) ch([659, 988], .05); if (hit(3.8)) tone(110, 0, 1.2, .08, 'sine', 440); if (hit(5)) ch([523, 659, 784, 1047, 1319], .08); if (hit(9)) ch([784, 988, 1175, 1568, 1976], .07); }
-}
-
 /* ===== 누르기 ===== */
 document.addEventListener('click', ev => {
   const t = ev.target; if (t.closest('.ed')) { ev.preventDefault(); return; }
   const q = s => t.closest(s); let b;
-  if (mem.snd && !ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {}
+  if (mem.snd && D) sndOn();
   if (b = q('[data-x]')) return void ($('#pop').hidden = true);
   if (t.id === 'pop') return void ($('#pop').hidden = true);
   if (b = q('[data-re]')) { $('#pop').hidden = true; return start([{ c: cardOf(b.dataset.re) }], { solo: true }); }
@@ -154,7 +143,7 @@ document.addEventListener('click', ev => {
   if (b = q('[data-pop]')) return POP[b.dataset.pop]();
   if (b = q('[data-go]')) { sure = 0; if (page === 'home' && b.dataset.go === 'home') { view = null; si = 0; } return go(b.dataset.go); }
   if (b = q('[data-bt]')) { bt = b.dataset.bt; const x = $('.tabs').scrollLeft; book(); $('.tabs').scrollLeft = x; return; }
-  if (q('[data-snd]')) { mem.snd = !mem.snd; save(); if (mem.snd) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); tone(784, 0, .4, .06); } catch (x) {} } return PAGES[page](); }
+  if (q('[data-snd]')) { mem.snd = !mem.snd; save(); if (mem.snd) { sndOn(); land('R'); } else hush(); return PAGES[page](); }
   if (q('[data-reset]')) { if (!sure) { sure = setTimeout(() => { sure = 0; if (page === 'sets') sets(); }, 3000); return sets(); } clearTimeout(sure); sure = 0; mem.own = {}; mem.hist = []; save(); return sets(); }
   if (q('#play') && run && !q('button')) next();
 });
@@ -187,6 +176,8 @@ if (EDIT) {
   addEventListener('message', ev => {
     if (ev.source !== parent || ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.gacha === 'data') { D = m.data; sizes(); if (m.page) $('#pop').hidden = true; if (m.page === 'home') { view = m.theme != null && D.themes[m.theme] ? D.themes[m.theme].id : null; si = m.slide || 0; } if (view && !D.themes.some(t => t.id === view)) view = null; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
+    if (m.gacha === 'sound') { mem.snd = true; sndOn(); const l = D.cards.filter(c => c.rarity === m.tier); start([{ c: l.find(c => c.img && c.line) || l.find(c => c.img) || l[0] || { id: '', rarity: m.tier, name: '미리 듣기', img: '', mode: 'full' } }], { solo: true }); trySound(m.set); return; }
+    if (m.gacha === 'stop') return end(true);
     if (m.gacha === 'play') start([{ c: cardOf(m.id) }], { solo: true, at: m.at });
     if (m.gacha === 'show') { $('#pop').hidden = true; if (m.what === 'detail') { end(); detail(cardOf(m.id)); } else { start(Array.from({ length: 10 }, (_, i) => ({ c: D.cards[i % D.cards.length] })), { n: 10, at: 99 }); if (m.what === 'result') result(); else $('.nx').hidden = false; } }
     if (m.gacha === 'pull') start(Array.from({ length: 10 }, () => ({ c: pickCard(roll()) })), { n: 10 });
