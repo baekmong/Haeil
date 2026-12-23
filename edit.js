@@ -4,6 +4,8 @@ const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&
 const src = v => /^(data:image\/|https?:\/\/|img\/)/.test(v) ? v : 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(v) + '=w300';
 const LABEL = { game: '브라우저 탭 제목', title: '메인 위 제목', ticket: '티켓 표시', one: '1회 버튼', oneSub: '1회 버튼 작은 글씨', ten: '10회 버튼', tenSub: '10회 버튼 작은 글씨', rate: '확률 버튼', hist: '기록 버튼', nav1: '메뉴 1', nav2: '메뉴 2', nav3: '메뉴 3', nav4: '메뉴 4', result: '결과 화면 제목', again: '다시 뽑기 버튼', back: '돌아가기 버튼', next: '다음 카드 안내', all: '전체 공개 버튼', got: '도감: 뽑은 카드', not: '도감: 아직 못 뽑은 카드' };
 const SETS = { noir: ['누아르', '똑딱이는 초침, 낮은 피아노와 베이스. 조용히 조여 오는 보스 느낌이에요.'], heart: ['심장박동', '쿵쿵 뛰는 심장이 점점 빨라지다가 문이 열리며 터져요. 제일 긴박해요.'], epic: ['영화 예고편', '큰북이 몰아치고 저음이 웅장하게 깔려요. 스케일이 제일 커요.'], xmas: ['크리스마스 밤', '썰매 방울이 다가오다가 북이 몰아치고 큰 종이 울려요. 두근거리지만 무섭진 않아요.'], pop: ['뾰롱', '원래 있던 밝고 가벼운 소리예요.'] };
+const TUNE = [['medley', '캐롤 메들리 (네 곡 차례로)'], ['jingle', '징글벨'], ['silent', '고요한 밤 거룩한 밤'], ['wish', '위 위시 유 어 메리 크리스마스'], ['deck', '데크 더 홀스'], ['off', '배경음악 끄기']];
+let hearing = false;
 const sndOf = r => { const k = (D.snd || {})[r]; return SETS[k] ? k : 'pop'; };
 const ZL = { name: '메인 카드 이름', sub: '메인 이름 아래 한 줄', theme: '테마 이름', head: '도감·대사집·설정 제목', cardName: '도감과 결과의 카드 이름', sceneName: '연출에 나오는 카드 이름', say: 'SSR 등장 대사', bookLine: '대사집과 카드 상세의 대사', desc: '카드 설명' };
 const size = k => D.size?.[k] ?? 100;
@@ -104,7 +106,10 @@ const PAN = {
   sound() {
     return `<div class="pan"><p style="margin-top:0">등급을 누르면 왼쪽에서 연출과 함께 들려요. 마음에 드는 걸 고르세요.</p>${Object.entries(SETS).map(([k, x]) => { const all = ['SSR', 'SR', 'R'].every(r => sndOf(r) === k); return `<div class="so ${all ? 'on' : ''}"><b>${x[0]}</b><p>${x[1]}</p><div class="row" style="justify-content:flex-start">${['R', 'SR', 'SSR'].map(r => `<button data-hear="${k}" data-r="${r}" aria-label="${x[0]} ${r} 듣기">▶ ${r}</button>`).join('')}<button class="pri" data-use="${k}" ${all ? 'disabled' : ''}>${all ? '쓰는 중' : '이걸로 쓰기'}</button></div></div>`; }).join('')}
       <h2>등급마다 다르게</h2><div class="g2" style="grid-template-columns:repeat(3,1fr)">${['SSR', 'SR', 'R'].map(r => `<label><span>${r}</span><select data-snd="${r}">${opt(Object.entries(SETS).map(([k, x]) => [k, x[0]]), sndOf(r))}</select></label>`).join('')}</div>
-      <label style="margin-top:16px"><span>소리 크기</span><input type="range" min="20" max="150" step="5" data-num data-p="vol" value="${D.vol ?? 100}"></label><p class="sm">사이트에서는 메인의 스피커 버튼을 눌러야 소리가 켜져요.</p></div>`;
+      <label style="margin-top:16px"><span>소리 크기</span><input type="range" min="20" max="150" step="5" data-num data-p="vol" value="${D.vol ?? 100}"></label>
+      <h2>배경음악</h2><div class="row" style="justify-content:flex-start"><select data-p="bgm" data-re aria-label="배경음악">${opt(TUNE, D.bgm ?? 'medley')}</select><button data-a="bgm" ${D.bgm === 'off' ? 'disabled' : ''}>${hearing ? '■ 멈추기' : '▶ 듣기'}</button></div><p class="sm">카드를 뽑는 동안에는 꺼졌다가, 메인으로 돌아오면 이어서 나와요.</p>
+      <label><span>배경음악 크기</span><input type="range" min="20" max="150" step="5" data-num data-p="bgmVol" value="${D.bgmVol ?? 100}"></label>
+      <h2>처음 들어온 사람</h2><label class="ck"><input type="checkbox" data-p="sndOn" ${D.sndOn ? 'checked' : ''}><span>처음부터 소리 켜 두기</span></label><p class="sm">켜 두면 화면을 처음 누를 때부터 소리가 나요. 꺼 두면 메인의 스피커 버튼을 눌러야 나요.</p></div>`;
   },
   link() { let t = ''; try { t = localStorage.getItem('haeil-gh') || ''; } catch (e) {} return `<div class="pan"><p>'사이트에 올리기'를 쓰려면 깃허브 열쇠(토큰)가 한 번 필요해요.</p><ol><li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">깃허브 토큰 만들기</a>를 열어요.</li><li><b>Repository access</b>에서 <b>Only select repositories</b>를 고르고 <b>Haeil</b>만 선택해요.</li><li><b>Permissions</b>에서 <b>Contents</b>를 <b>Read and write</b>로 바꿔요.</li><li>만든 뒤 나오는 글자를 아래에 붙여 넣어요.</li></ol><label><span>깃허브 토큰</span><input type="password" id="tok" autocomplete="off" value="${esc(t)}"></label><div class="row" style="justify-content:flex-start;margin:12px 0"><button class="pri" data-a="tok">저장</button>${t ? '<button class="del" data-a="untok">이 브라우저에서 지우기</button>' : ''}</div><p class="sm">토큰은 이 브라우저에만 저장돼요. 비밀번호와 같으니 다른 사람이나 채팅에 보내지 마세요. 함께 쓰는 컴퓨터에서는 다 쓰고 지우세요.</p><h2>파일로 주고받기</h2><p class="sm">토큰 없이 고친 내용을 파일로 받아 두거나 다시 불러올 수 있어요.</p><div class="row" style="justify-content:flex-start"><button data-a="exp">파일로 받기</button><button data-a="imp">파일 불러오기</button></div></div>`; }
 };
@@ -119,14 +124,14 @@ function form(c) {
 }
 const fill = () => { D.text = { got: '획득', not: '미획득', ...D.text }; };
 function draw() { if (D) fill(); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); $('#pan').innerHTML = D ? PAN[tab]() : ''; stat(); }
-function set(path, v) { const k = path.split('.'), last = k.pop(); let o = D; for (const x of k) { if (!Object.hasOwn(o, x)) return; o = o[x]; } if (!Object.hasOwn(o, last) && !['x', 'y', 'z', 'line', 'desc', 'mode', 'pinSec', 'first', 'vol'].includes(last)) return; o[last] = v; }
+function set(path, v) { const k = path.split('.'), last = k.pop(); let o = D; for (const x of k) { if (!Object.hasOwn(o, x)) return; o = o[x]; } if (!Object.hasOwn(o, last) && !['x', 'y', 'z', 'line', 'desc', 'mode', 'pinSec', 'first', 'vol', 'bgm', 'bgmVol', 'sndOn'].includes(last)) return; o[last] = v; }
 
 /* ---------- 누르기 · 쓰기 ---------- */
 let stillT;
 $('#pan').addEventListener('input', ev => {
   const t = ev.target; if (t.dataset.into) { into[t.dataset.into] = t.dataset.into === 'theme' ? +t.value : t.value; return; } if (t.dataset.snd) { D.snd = { R: sndOf('R'), SR: sndOf('SR'), SSR: sndOf('SSR'), [t.dataset.snd]: t.value }; touch(); return draw(); } if (t.dataset.m) { const n = $('#mn'); if (!n.value && SEASON.includes(D.themes.find(x => x.id === t.dataset.m).name)) n.value = '계절'; return; } if (t.dataset.alias) { D.themes[+t.dataset.alias].alias = t.value.split(',').map(x => x.trim()).filter(Boolean); return touch(); } if (!t.dataset.p) return;
   const v = t.type === 'checkbox' ? t.checked : 'num' in t.dataset ? +t.value : t.value; set(t.dataset.p, v);
-  if (t.dataset.p === 'vol') return touch();
+  if (/^(vol|bgmVol|sndOn)$/.test(t.dataset.p)) return touch(); if (t.dataset.p === 'bgm' && v === 'off') { hearing = false; post({ gacha: 'bgm', on: false }); }
   if (t.type === 'range') { touch(); clearTimeout(stillT); stillT = setTimeout(() => post({ gacha: 'play', id: sel, at: 99 }), 120); return; }
   if (t.dataset.p === 'first') { touch({ page: 'home' }); return draw(); }
   touch({ page: /^themes/.test(t.dataset.p) ? 'home' : undefined, theme: /^themes/.test(t.dataset.p) ? +t.dataset.p.split('.')[1] : undefined });
@@ -141,7 +146,7 @@ document.addEventListener('click', ev => {
     const go = { head: 'book', got: 'book', not: 'book', cardName: 'book', bookLine: 'lines', name: 'home', sub: 'home', theme: 'home' }[k] || (/^(title|ticket|one|oneSub|ten|tenSub|rate|hist)$/.test(k) ? 'home' : null); if (go) return show({ page: go });
     if (/^(result|again|back)$/.test(k)) return post({ gacha: 'show', what: 'result' }); if (/^(next|all)$/.test(k)) return post({ gacha: 'show', what: 'next' });
     if (/^(say|sceneName|desc)$/.test(k)) { const f = x => D.cards.find(c => c.id === sel && x(c)) || D.cards.find(x), c = f(c => k === 'say' ? c.rarity === 'SSR' && c.line : k === 'desc' ? c.desc : true); if (!c) return say(k === 'say' ? '대사가 있는 SSR 카드가 없어요' : '설명이 있는 카드가 없어요', true); return k === 'desc' ? post({ gacha: 'show', what: 'detail', id: c.id }) : post({ gacha: 'play', id: c.id, at: k === 'say' ? 8.5 : 99 }); } return; }
-  if (d.tab) { if (tab === 'sound' && d.tab !== 'sound') post({ gacha: 'stop' }); tab = d.tab; return draw(); }
+  if (d.tab) { if (tab === 'sound' && d.tab !== 'sound') { hearing = false; post({ gacha: 'stop' }); } tab = d.tab; return draw(); }
   if (d.j) return d.j === 'pull' ? post({ gacha: 'pull' }) : show({ page: d.j });
   if (d.sel) { sel = d.sel; draw(); $('#form').scrollIntoView({ block: 'center', behavior: 'smooth' }); return post({ gacha: 'play', id: sel, at: 99 }); }
   if (d.new) { const n = blank(d.new); D.cards.push(n); sel = n.id; touch(); return draw(); }
@@ -149,7 +154,9 @@ document.addEventListener('click', ev => {
   if (d.delt) { const t = D.themes[+d.delt]; return big(`'${t.name}' 테마를 카드까지 지웠어요`, () => { D.themes.splice(+d.delt, 1); D.cards = D.cards.filter(c => c.theme !== t.id); sel = null; into.theme = 0; }, { page: 'home', theme: 0 }); }
   if (b.id === 'vx') { $('#view').classList.remove('over'); return post({ gacha: 'stop' }); }
   if (d.hear || d.a === 'play' || d.a === 'still') { const v = $('#fr').getBoundingClientRect(); if (matchMedia('(max-width:860px)').matches && (v.top < 0 || v.bottom > innerHeight)) $('#view').classList.add('over'); }
-  if (d.hear) { /* 소리는 누른 창에서 켜야 막히지 않음 */ try { window.sndCtx = window.sndCtx || new (window.AudioContext || window.webkitAudioContext)(); window.sndCtx.resume(); } catch (e) {} if (!ready) return say('미리보기가 아직 안 켜졌어요. 새로고침해 주세요.', true); }
+  if (d.a === 'bgm') hearing = !hearing; else if (d.hear || d.j) { if (hearing) { hearing = false; post({ gacha: 'bgm', on: false }); if (tab === 'sound') draw(); } }
+  if (d.hear || d.a === 'bgm') { /* 소리는 누른 창에서 켜야 막히지 않음 */ try { window.sndCtx = window.sndCtx || new (window.AudioContext || window.webkitAudioContext)(); window.sndCtx.resume(); } catch (e) {} if (!ready) return say('미리보기가 아직 안 켜졌어요. 새로고침해 주세요.', true); }
+  if (d.a === 'bgm') { post({ gacha: 'bgm', on: hearing }); return draw(); }
   if (d.hear) return post({ gacha: 'sound', set: d.hear, tier: d.r });
   if (d.use) { D.snd = { R: d.use, SR: d.use, SSR: d.use }; touch(); return draw(); }
   if (d.pin) return pin(d.pin);

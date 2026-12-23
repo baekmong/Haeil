@@ -1,6 +1,6 @@
 /* 뽑기 소리: 파일 없이 브라우저가 그 자리에서 만들어요. 세트마다 연출 시각(초)에 맞춘 소리 목록이 있어요. */
 (() => {
-let ac, bus, wet, grp, grpW, NOISE;
+let ac, bus, wet, grp, grpW, NOISE, mus, musW, playing = false;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 function wire(ctx) {
   ac = ctx; const comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 8; comp.attack.value = .004; comp.release.value = .18;
@@ -9,6 +9,7 @@ function wire(ctx) {
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const p = i / n, k = .55 - .47 * p; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - p, 2.6); } }
   wet = ac.createConvolver(); wet.buffer = ir; const wg = ac.createGain(); wg.gain.value = .9; wet.connect(wg); wg.connect(bus);
   NOISE = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  mus = ac.createGain(); mus.gain.value = 0; mus.connect(bus); musW = ac.createGain(); musW.gain.value = .55; mus.connect(musW); musW.connect(wet); playing = false;
   group();
 }
 function group() { grp = ac.createGain(); grpW = ac.createGain(); grp.connect(bus); grpW.connect(wet); }
@@ -87,5 +88,42 @@ function cue(r, a, b) { if (!live()) return; for (const [t, f] of evs(setOf(r), 
 function hush(k = .06) { if (ac) cut(ac.currentTime, k); }
 function land(r) { if (live()) { hush(.03); LAND[setOf(r)](ac.currentTime + .02, r); } }
 function deal(n) { if (live()) { hush(.15); for (let i = 0; i < n; i++) noise(ac.currentTime + .03 + i * .055, { len: .06, v: .1, bp: [1600, 3200], q: 1, rev: .2 }); } }
-Object.assign(window, { cue, hush, land, deal, sndOn, trySound: k => { sndTry = k; }, sndTest: { wire, evs, off: () => { ac = null; } } });
+/* ===== 배경음악: 저작권이 끝난 옛 캐롤을 오르골로 편곡 ===== */
+const N = s => s.trim().split(/\s+/).map(x => { const [n, d] = x.split(':'); return [n === '-' ? null : +n, +(d || 1)]; });
+const JV = '55 64 62 60 55:4 55 64 62 60 57:4 57 65 64 62 59:4 67 67 65 62 64:4 55 64 62 60 55:4 55 64 62 60 57:3 57 57 65 64 62 67 67 67 67 69 67 65 62 60:2 67:2 ';
+const JC = '64 64 64:2 64 64 64:2 64 67 60:1.5 62:.5 64:4 65 65 65:1.5 65:.5 65 64 64 64:.5 64:.5 ';
+const DH = '67:1.5 65:.5 64 62 60 62 64 60 62:.5 64:.5 65:.5 62:.5 64:1.5 62:.5 60 59 60:2 ';
+const TUNES = {
+  jingle: { bar: 4, bpm: 118, up: 12, bells: 1, m: N(JV + JC + '64 62 62 64 62:2 67:2 ' + JC + '67 67 65 62 60:4'), c: 'C C C F F G G C C C C F F G G C C C C C F C D G C C C C F C G C' },
+  silent: { bar: 3, bpm: 82, up: 12, m: N('67:1.5 69:.5 67 64:3 67:1.5 69:.5 67 64:3 74:2 74 71:3 72:2 72 67:3 69:2 69 72:1.5 71:.5 69 67:1.5 69:.5 67 64:3 69:2 69 72:1.5 71:.5 69 67:1.5 69:.5 67 64:3 74:2 74 77:1.5 74:.5 71 72:3 76:3 72 67 64 67:1.5 65:.5 62 60:6'), c: 'C C C C G G C C F F C C F F C C G G C C C G C C' },
+  wish: { bar: 3, bpm: 132, up: 7, bells: 1, m: N('-:2 67 72 72:.5 74:.5 72:.5 71:.5 69 69 69 74 74:.5 76:.5 74:.5 72:.5 71 67 67 76 76:.5 77:.5 76:.5 74:.5 72 69 67:.5 67:.5 69 74 71 72:2 67 72 72 72 71:2 71 72 71 69 67:2 74 76 74 72 79 67 67:.5 67:.5 69 74 71 72:3'), c: 'C C F D G E Am G C C G Am G C C G C' },
+  deck: { bar: 4, bpm: 124, up: 12, bells: 1, m: N(DH + DH + '62:1.5 64:.5 65 62 64:1.5 65:.5 67 62 64:.5 66:.5 67 69:.5 71:.5 72 71 69 67:2 67:1.5 65:.5 64 62 60 62 64 60 69:.5 69:.5 69:.5 69:.5 67:1.5 65:.5 64 62 60:2'), c: 'C C G C C C G C G C Am G C C F C' }
+};
+const CH = { C: [36, 52, 55, 60], F: [41, 53, 57, 60], G: [43, 50, 55, 59], D: [38, 54, 57, 60], E: [40, 52, 56, 59], Am: [45, 52, 57, 60] };
+const LISTS = { medley: ['jingle', 'silent', 'wish', 'deck'], jingle: ['jingle'], silent: ['silent'], wish: ['wish'], deck: ['deck'] };
+function box(T, m, v, len = 1.7) { const f = hz(m); for (const [k, a, l] of [[1, 1, 1], [3.98, .2, .35], [2, .22, .7], [9.1, .035, .1]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * k; g.gain.setValueAtTime(.0001, T); g.gain.exponentialRampToValueAtTime(v * a, T + .004); g.gain.exponentialRampToValueAtTime(.0001, T + len * l); o.connect(g); g.connect(mus); o.start(T); o.stop(T + len * l + .02); } }
+function warm(T, m, v, len) { for (const d of [-5, 5]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.detune.value = d; o.frequency.value = hz(m); g.gain.setValueAtTime(.0001, T); g.gain.linearRampToValueAtTime(v, T + Math.min(.35, len * .3)); g.gain.linearRampToValueAtTime(.0001, T + len * 1.12); o.connect(g); g.connect(mus); o.start(T); o.stop(T + len * 1.12 + .05); } }
+function jing(T, v) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = 7400; f.Q.value = 4; g.gain.setValueAtTime(v, T); g.gain.exponentialRampToValueAtTime(.0001, T + .09); s.connect(f); f.connect(g); g.connect(mus); s.start(T, Math.random() * 2); s.stop(T + .1); }
+/* 악보 → [박, 소리] 목록 */
+function score(k) {
+  const x = TUNES[k], e = [], spb = 60 / x.bpm; let b = 0;
+  for (const [n, d] of x.m) { if (n != null) { const B = b, h = B % x.bar === 0; e.push([B, T => box(T, n + x.up, h ? .2 : .165, 1.1 + d * spb * .9)]); if (h && d >= 2) e.push([B + 1, T => box(T, n + x.up + 12, .035)]); } b += d; }
+  x.c.split(' ').forEach((c, i) => { const n = CH[c], B = i * x.bar, u = x.up % 12; e.push([B, T => { warm(T, n[0] + u, .1, x.bar * spb); for (const m of n.slice(1)) warm(T, m + u, .026, x.bar * spb); }]); for (let j = 1; j < x.bar; j++) e.push([B + j, T => box(T, n[1 + (j - 1) % 3] + u, .05, .9)]); if (x.bells) for (let j = 0; j < x.bar; j++) e.push([B + j, T => jing(T, j ? .022 : .035)]); });
+  return { e: e.sort((p, q) => p[0] - q[0]), spb, end: Math.max(b, x.c.split(' ').length * x.bar) + 3, bar: x.bar, len: b, bars: x.c.split(' ').length };
+}
+let song = null, li = 0, listKey = '', idx = 0, zero = 0, bgmTry = false;
+const bgmKey = () => D && (D.bgm == null ? 'medley' : LISTS[D.bgm] ? D.bgm : 'off');
+function bgmTick() {
+  if (!ac || !D) return; const k = bgmKey(), want = k !== 'off' && ac.state === 'running' && !document.hidden && !run && (EDIT ? bgmTry : mem.snd && !mem.nobgm), now = ac.currentTime, G = mus.gain;
+  if (k !== listKey) { listKey = k; li = 0; song = null; }
+  if (!want) { if (playing) { playing = false; G.cancelScheduledValues(now); G.setTargetAtTime(0, now, .09); if (song) { const b = (now - zero) / song.spb; song.at = Math.max(0, Math.floor(b / song.bar) * song.bar); } } return; }
+  const v = Math.min(150, Math.max(0, D.bgmVol ?? 100)) / 100 * .55;
+  if (!playing) { playing = true; if (!song) { song = score(LISTS[k][li]); song.at = 0; } zero = now + .45 - song.at * song.spb; idx = song.e.findIndex(x => x[0] >= song.at); if (idx < 0) idx = song.e.length; G.cancelScheduledValues(now); G.setTargetAtTime(v, now + .3, .5); G._v = v; }
+  else if (G._v !== v) { G._v = v; G.setTargetAtTime(v, now, .1); }
+  while (idx < song.e.length && zero + song.e[idx][0] * song.spb < now + .6) { const T = zero + song.e[idx][0] * song.spb; if (T > now - .05) song.e[idx][1](Math.max(now, T)); idx++; }
+  if (idx >= song.e.length && now > zero + song.end * song.spb - .5) { const z = zero + song.end * song.spb; li = (li + 1) % LISTS[k].length; song = score(LISTS[k][li]); song.at = 0; idx = 0; zero = Math.max(now + .1, z); }
+}
+setInterval(() => { try { bgmTick(); } catch (e) {} }, 120);
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (mem.snd || bgmTry) ac.resume(); });
+Object.assign(window, { bgmTest: { score, TUNES, state: () => ({ playing, li, idx, g: mus && mus.gain.value }), render(ctx, k) { wire(ctx); mus.gain.value = .55; const s = score(k); for (const [b, f] of s.e) f(.2 + b * s.spb); ac = null; } }, tryBgm: v => { bgmTry = v; }, cue, hush, land, deal, sndOn, trySound: k => { sndTry = k; }, sndTest: { wire, evs, off: () => { ac = null; } } });
 })();

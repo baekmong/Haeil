@@ -77,7 +77,7 @@ function lines() {
   $('#lines').innerHTML = `<header><h2>${T('nav3', 'head')}</h2></header><div class="scroll">${l.map(c => has(c) ? `<div class="ln"><span class="disc">${c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span><div><small>${esc(c.name)}</small><p>${e(`cards.${idx(c)}.line`, c.line || (EDIT ? '대사를 적어 주세요' : '…'))}</p></div><button data-re="${esc(c.id)}" aria-label="${esc(c.name)} 연출 다시 보기">${ic('play', 18)}</button></div>` : '<div class="ln no"><span class="disc"></span><div><small>SSR</small><p>아직 듣지 못한 대사예요</p></div></div>').join('')}</div>`;
 }
 function sets() {
-  $('#sets').innerHTML = `<header><h2>${T('nav4', 'head')}</h2></header><div class="scroll"><div class="st1"><span>소리</span><button data-snd aria-pressed="${mem.snd}">${mem.snd ? '켜짐' : '꺼짐'}</button></div><div class="st1"><span>모은 카드와 기록</span><button data-reset>${sure ? '한 번 더 누르면 지워져요' : '지우기'}</button></div><p class="nt">카드는 지금 쓰는 브라우저에만 저장돼요. 다른 기기나 다른 브라우저에서는 처음부터 모으게 돼요.</p></div>`;
+  $('#sets').innerHTML = `<header><h2>${T('nav4', 'head')}</h2></header><div class="scroll"><div class="st1"><span>소리</span><button data-snd aria-pressed="${mem.snd}">${mem.snd ? '켜짐' : '꺼짐'}</button></div>${D.bgm === 'off' ? '' : `<div class="st1"><span>배경음악</span><button data-bgm aria-pressed="${mem.snd && !mem.nobgm}" ${mem.snd ? '' : 'disabled'}>${mem.snd && !mem.nobgm ? '켜짐' : '꺼짐'}</button></div>`}<div class="st1"><span>모은 카드와 기록</span><button data-reset>${sure ? '한 번 더 누르면 지워져요' : '지우기'}</button></div><p class="nt">카드는 지금 쓰는 브라우저에만 저장돼요. 다른 기기나 다른 브라우저에서는 처음부터 모으게 돼요.</p></div>`;
 }
 const PAGES = { home, book, lines, sets }; let page = 'home';
 function go(p) {
@@ -129,7 +129,7 @@ function detail(c) { pop(`<div class="big">${c.img ? `<img src="${esc(src(c.img)
 document.addEventListener('click', ev => {
   const t = ev.target; if (t.closest('.ed')) { ev.preventDefault(); return; }
   const q = s => t.closest(s); let b;
-  if (mem.snd && D) sndOn();
+  if (mem.snd && D && !EDIT) sndOn();
   if (b = q('[data-x]')) return void ($('#pop').hidden = true);
   if (t.id === 'pop') return void ($('#pop').hidden = true);
   if (b = q('[data-re]')) { $('#pop').hidden = true; return start([{ c: cardOf(b.dataset.re) }], { solo: true }); }
@@ -144,7 +144,8 @@ document.addEventListener('click', ev => {
   if (b = q('[data-pop]')) return POP[b.dataset.pop]();
   if (b = q('[data-go]')) { sure = 0; if (page === 'home' && b.dataset.go === 'home') { view = null; si = 0; } return go(b.dataset.go); }
   if (b = q('[data-bt]')) { bt = b.dataset.bt; const x = $('.tabs').scrollLeft; book(); $('.tabs').scrollLeft = x; return; }
-  if (q('[data-snd]')) { mem.snd = !mem.snd; save(); if (mem.snd) { sndOn(); land('R'); } else hush(); return PAGES[page](); }
+  if (q('[data-bgm]')) { mem.nobgm = !mem.nobgm; save(); return sets(); }
+  if (q('[data-snd]')) { mem.snd = !mem.snd; mem.sc = true; save(); if (mem.snd) { sndOn(); land('R'); } else hush(); return PAGES[page](); }
   if (q('[data-reset]')) { if (!sure) { sure = setTimeout(() => { sure = 0; if (page === 'sets') sets(); }, 3000); return sets(); } clearTimeout(sure); sure = 0; mem.own = {}; mem.hist = []; save(); return sets(); }
   if (q('#play') && run && !q('button')) next();
 });
@@ -177,8 +178,9 @@ if (EDIT) {
   addEventListener('message', ev => {
     if (ev.source !== parent || ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.gacha === 'data') { D = m.data; sizes(); if (m.page) $('#pop').hidden = true; if (m.page === 'home') { view = m.theme != null && D.themes[m.theme] ? D.themes[m.theme].id : null; si = m.slide || 0; } if (view && !D.themes.some(t => t.id === view)) view = null; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
-    if (m.gacha === 'sound') { mem.snd = true; sndOn(parent.sndCtx); const l = D.cards.filter(c => c.rarity === m.tier); start([{ c: l.find(c => c.img && c.line) || l.find(c => c.img) || l[0] || { id: '', rarity: m.tier, name: '미리 듣기', img: '', mode: 'full' } }], { solo: true }); trySound(m.set); return; }
-    if (m.gacha === 'stop') { if (run) end(true); return; }
+    if (m.gacha === 'sound') { tryBgm(false); mem.snd = true; sndOn(parent.sndCtx); const l = D.cards.filter(c => c.rarity === m.tier); start([{ c: l.find(c => c.img && c.line) || l.find(c => c.img) || l[0] || { id: '', rarity: m.tier, name: '미리 듣기', img: '', mode: 'full' } }], { solo: true }); trySound(m.set); return; }
+    if (m.gacha === 'bgm') { if (run) end(true); if (m.on) sndOn(parent.sndCtx); tryBgm(m.on); return; }
+    if (m.gacha === 'stop') { tryBgm(false); if (run) end(true); return; }
     if (m.gacha === 'play') start([{ c: cardOf(m.id) }], { solo: true, at: m.at });
     if (m.gacha === 'show') { $('#pop').hidden = true; if (m.what === 'detail') { end(); detail(cardOf(m.id)); } else { start(Array.from({ length: 10 }, (_, i) => ({ c: D.cards[i % D.cards.length] })), { n: 10, at: 99 }); if (m.what === 'result') result(); else $('.nx').hidden = false; } }
     if (m.gacha === 'pull') start(Array.from({ length: 10 }, () => ({ c: pickCard(roll()) })), { n: 10 });
@@ -186,5 +188,5 @@ if (EDIT) {
   /* 에디터가 늦게 켜져도 놓치지 않게, 내용을 받을 때까지 계속 알림 */
   const hello = () => { if (D) return; parent.postMessage({ gacha: 'ready' }, location.origin); setTimeout(hello, 300); }; hello();
 } else {
-  fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; sizes(); const live = D.themes.filter(t => D.cards.some(c => c.theme === t.id)); if (live.length) D.themes = live; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+  fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; if (!mem.sc && D.sndOn) mem.snd = true; sizes(); const live = D.themes.filter(t => D.cards.some(c => c.theme === t.id)); if (live.length) D.themes = live; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
