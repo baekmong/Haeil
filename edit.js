@@ -41,11 +41,14 @@ const RANK = { SSR: 0, SR: 1, R: 2 }, blank = (th, o = {}) => ({ id: newId(th), 
 /* 메인에 보일 카드가 없거나 그림이 비었으면 등급이 가장 높은 카드로 */
 function heroes() { if (D.pins) D.pins = D.pins.filter(id => D.cards.some(c => c.id === id && c.img)); for (const t of D.themes) { const l = D.cards.filter(c => c.theme === t.id), h = l.find(c => c.id === t.hero); if (h && (h.img || !l.some(c => c.img))) continue; t.hero = (l.slice().sort((a, b) => !a.img - !b.img || RANK[a.rarity] - RANK[b.rarity])[0] || {}).id || ''; } }
 const MAXPIN = 5, PIN = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2H6v-2l4-4zM12 15v6" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>';
-const pinAt = id => (D.pins || []).indexOf(id);
-function pin(id) { const l = D.pins = D.pins || [], i = l.indexOf(id); if (i < 0 && l.length >= MAXPIN) return say(`핀은 ${MAXPIN}장까지 꽂을 수 있어요. 하나를 빼고 꽂아 주세요.`, true); i < 0 ? l.push(id) : l.splice(i, 1); touch({ page: 'home', slide: Math.max(0, l.indexOf(id)) }); draw(); }
+const pinsOf = t => (D.pins || []).filter(id => (D.cards.find(c => c.id === id) || {}).theme === t), themeOf = id => D.cards.find(c => c.id === id).theme;
+const pinAt = id => pinsOf(themeOf(id)).indexOf(id), atTheme = t => D.themes.findIndex(x => x.id === t);
+const firstId = () => (D.themes.find(t => t.id === D.first) || D.themes.find(t => (D.pins || []).length && t.id === (D.cards.find(c => c.id === D.pins[0]) || {}).theme) || D.themes[0]).id;
+function pin(id) { const t = themeOf(id), was = firstId(), l = D.pins = D.pins || [], i = l.indexOf(id); if (i < 0 && pinsOf(t).length >= MAXPIN) return say(`핀은 테마마다 ${MAXPIN}장까지 꽂을 수 있어요. 하나를 빼고 꽂아 주세요.`, true); D.first = was; i < 0 ? l.push(id) : l.splice(i, 1); touch({ page: 'home', theme: atTheme(t), slide: Math.max(0, pinAt(id)) }); draw(); }
+function movePin(id, by) { const t = themeOf(id), l = pinsOf(t), o = l[l.indexOf(id) + by]; if (!o) return; D.first = firstId(); const a = D.pins.indexOf(id), b = D.pins.indexOf(o); D.pins[a] = o; D.pins[b] = id; touch({ page: 'home', theme: atTheme(t), slide: pinAt(id) }); draw(); }
 function pins() {
-  const l = (D.pins || []).map(id => D.cards.find(c => c.id === id)).filter(Boolean);
-  return `<div id="pins"><div class="row" style="justify-content:space-between"><b>메인 화면에 보일 그림 ${l.length}/${MAXPIN}</b>${l.length > 1 ? `<label class="ck">바뀌는 간격<select data-p="pinSec" data-num style="margin:0;width:auto">${opt([3, 4, 5, 7, 10].map(n => [n, n + '초']), D.pinSec || 5)}</select></label>` : ''}</div>${l.length ? `<ol>${l.map((c, i) => `<li><img src="${esc(src(c.img))}" alt=""><span><b>${i + 1}. ${esc(c.name)}</b></span><div><button data-pm="${i}" ${i ? '' : 'disabled'} aria-label="${esc(c.name)} 앞으로">←</button><button data-pm="${i + 1}" ${i < l.length - 1 ? '' : 'disabled'} aria-label="${esc(c.name)} 뒤로">→</button><button class="del" data-pin="${esc(c.id)}" aria-label="${esc(c.name)} 핀 빼기">빼기</button></div></li>`).join('')}</ol><p class="sm">1번이 처음에 보이고, 두 장 이상이면 차례로 바뀌어요.</p>` : `<p class="sm">아래 카드에서 핀 ${PIN}을 누르면 메인에 보여요. 두 장 이상 꽂으면 차례로 바뀌어요.</p>`}</div>`;
+  return `<div id="pins"><b>메인 화면</b><div class="row" style="justify-content:flex-start;gap:8px 20px"><label class="ck">처음에 보일 테마<select data-p="first" data-re style="margin:0;width:auto">${opt(D.themes.map(t => [t.id, t.name]), firstId())}</select></label><label class="ck">그림 바뀌는 간격<select data-p="pinSec" data-num style="margin:0;width:auto">${opt([3, 4, 5, 7, 10].map(n => [n, n + '초']), D.pinSec || 5)}</select></label></div><p class="sm">아래 카드에서 핀 ${PIN}을 누르면 그 테마의 메인에 보여요. 한 테마에 두 장 이상 꽂으면 차례로 바뀌어요.</p>
+    ${D.themes.map(t => { const l = pinsOf(t.id).map(id => D.cards.find(c => c.id === id)); return l.length ? `<h3>${esc(t.name)} ${l.length}/${MAXPIN}</h3><ol>${l.map((c, i) => `<li><img src="${esc(src(c.img))}" alt=""><span>${i + 1}. ${esc(c.name)}</span><div><button data-pb="${esc(c.id)}" ${i ? '' : 'disabled'} aria-label="${esc(c.name)} 앞으로">←</button><button data-pf="${esc(c.id)}" ${i < l.length - 1 ? '' : 'disabled'} aria-label="${esc(c.name)} 뒤로">→</button><button class="del" data-pin="${esc(c.id)}" aria-label="${esc(c.name)} 핀 빼기">빼기</button></div></li>`).join('')}</ol>` : ''; }).join('')}</div>`;
 }
 const key = s => String(s).normalize('NFC').replace(/\s/g, '').toLowerCase();
 const SEASON = ['봄', '여름', '가을', '겨울'];
@@ -108,7 +111,7 @@ function form(c) {
     <div class="w row" style="justify-content:flex-start"><button class="pri" data-a="play">연출 보기</button><button data-a="still">다 나온 모습 보기</button><button class="del" data-a="delc" style="margin-left:auto">카드 지우기</button></div></div>`;
 }
 function draw() { document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); $('#pan').innerHTML = D ? PAN[tab]() : ''; stat(); }
-function set(path, v) { const k = path.split('.'), last = k.pop(); let o = D; for (const x of k) { if (!Object.hasOwn(o, x)) return; o = o[x]; } if (!Object.hasOwn(o, last) && !['x', 'y', 'z', 'line', 'desc', 'mode', 'pinSec'].includes(last)) return; o[last] = v; }
+function set(path, v) { const k = path.split('.'), last = k.pop(); let o = D; for (const x of k) { if (!Object.hasOwn(o, x)) return; o = o[x]; } if (!Object.hasOwn(o, last) && !['x', 'y', 'z', 'line', 'desc', 'mode', 'pinSec', 'first'].includes(last)) return; o[last] = v; }
 
 /* ---------- 누르기 · 쓰기 ---------- */
 let stillT;
@@ -116,6 +119,7 @@ $('#pan').addEventListener('input', ev => {
   const t = ev.target; if (t.dataset.into) { into[t.dataset.into] = t.dataset.into === 'theme' ? +t.value : t.value; return; } if (t.dataset.m) { const n = $('#mn'); if (!n.value && SEASON.includes(D.themes.find(x => x.id === t.dataset.m).name)) n.value = '계절'; return; } if (t.dataset.alias) { D.themes[+t.dataset.alias].alias = t.value.split(',').map(x => x.trim()).filter(Boolean); return touch(); } if (!t.dataset.p) return;
   const v = t.type === 'checkbox' ? t.checked : 'num' in t.dataset ? +t.value : t.value; set(t.dataset.p, v);
   if (t.type === 'range') { touch(); clearTimeout(stillT); stillT = setTimeout(() => post({ gacha: 'play', id: sel, at: 99 }), 120); return; }
+  if (t.dataset.p === 'first') { touch({ page: 'home' }); return draw(); }
   touch({ page: /^themes/.test(t.dataset.p) ? 'home' : undefined, theme: /^themes/.test(t.dataset.p) ? +t.dataset.p.split('.')[1] : undefined });
   if (/^rates/.test(t.dataset.p)) $('#sum').textContent = sum(['SSR', 'SR', 'R'].reduce((a, k) => a + +D.rates[k], 0)); if ('re' in t.dataset) draw();
 });
@@ -135,7 +139,7 @@ document.addEventListener('click', ev => {
   if (d.look) return show({ page: 'home', theme: +d.look });
   if (d.delt) { const t = D.themes[+d.delt]; return big(`'${t.name}' 테마를 카드까지 지웠어요`, () => { D.themes.splice(+d.delt, 1); D.cards = D.cards.filter(c => c.theme !== t.id); sel = null; into.theme = 0; }, { page: 'home', theme: 0 }); }
   if (d.pin) return pin(d.pin);
-  if (d.pm) { const i = +d.pm, l = D.pins; [l[i - 1], l[i]] = [l[i], l[i - 1]]; touch({ page: 'home' }); return draw(); }
+  if (d.pb) return movePin(d.pb, -1); if (d.pf) return movePin(d.pf, 1);
   if (d.delc) return kill(d.delc);
   ({
     zreset: () => big('글씨 크기를 처음으로 돌렸어요', () => { D.size = {}; }),
@@ -148,7 +152,7 @@ document.addEventListener('click', ev => {
       const ids = [...document.querySelectorAll('[data-m]:checked')].map(x => x.dataset.m), l = D.themes.filter(t => ids.includes(t.id)), name = $('#mn').value.trim(); if (!name) return say('합친 테마 이름을 적어 주세요', true);
       const same = D.themes.find(t => key(t.name) === key(name)); if (same && !l.includes(same)) l.push(same); if (l.length < 2) return say('테마를 두 개 이상 골라 주세요', true);
       const to = same || l[0], from = l.map(t => t.name).join(', ');
-      big(`${from} 테마를 '${name}'(으)로 합쳤어요`, () => { to.alias = [...new Set(l.flatMap(t => [t.name, ...(t.alias || [])]))].filter(a => key(a) !== key(name)); to.name = name; D.cards.forEach(c => { if (l.some(t => t.id === c.theme)) c.theme = to.id; }); D.themes = D.themes.filter(t => t === to || !l.includes(t)); into.theme = 0; }, { page: 'home' }); show({ page: 'home', theme: D.themes.indexOf(to) });
+      big(`${from} 테마를 '${name}'(으)로 합쳤어요`, () => { to.alias = [...new Set(l.flatMap(t => [t.name, ...(t.alias || [])]))].filter(a => key(a) !== key(name)); to.name = name; if (l.some(t => t.id === D.first)) D.first = to.id; D.cards.forEach(c => { if (l.some(t => t.id === c.theme)) c.theme = to.id; }); D.themes = D.themes.filter(t => t === to || !l.includes(t)); into.theme = 0; }, { page: 'home' }); show({ page: 'home', theme: D.themes.indexOf(to) });
     },
     drive: () => { const l = driveIds($('#dl').value); if (!l.length) return say('드라이브 링크를 찾지 못했어요', true); l.forEach(i => sel = put(i, false)); heroes(); touch({ page: 'book' }); draw(); say(`${l.length}장 넣었어요`); },
     theme: () => { const t = addTheme('새 테마'), c = blank(t.id, { rarity: 'SSR', name: '새 해일' }); D.cards.push(c); t.hero = c.id; touch({ page: 'home', theme: D.themes.length - 1 }); draw(); },

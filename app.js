@@ -34,11 +34,10 @@ const plate = (w, id, stops, line) => `<svg class="pl" aria-hidden="true" viewBo
 /* ===== 메인 ===== */
 let open = false, view = null, si = 0, slideT;
 const NONE = { id: '', rarity: 'R', name: '카드가 없어요', img: '' };
-/* 메인에 보일 카드들: 처음에는 핀 꽂은 카드 전부, 테마를 고르면 그 테마의 핀 카드(없으면 대표 카드) */
-function slides() {
-  const pins = (D.pins || []).map(cardOf).filter(c => c && D.themes.some(t => t.id === c.theme)), t = D.themes.find(t => t.id === view), l = t ? pins.filter(c => c.theme === t.id) : pins; if (l.length) return l;
-  const th = t || D.themes[0]; return [cardOf(th.hero) || D.cards.find(c => c.theme === th.id) || NONE];
-}
+/* 지금 테마: 고른 테마, 없으면 처음에 보일 테마 */
+function nowTheme() { const t = id => D.themes.find(t => t.id === id); return t(view) || t(D.first) || t((cardOf((D.pins || [])[0]) || {}).theme) || D.themes[0]; }
+/* 메인에 보일 카드들: 그 테마에서 핀 꽂은 카드, 없으면 대표 카드 */
+function slides() { const th = nowTheme(), l = (D.pins || []).map(cardOf).filter(c => c && c.theme === th.id); return l.length ? l : [cardOf(th.hero) || D.cards.find(c => c.theme === th.id) || NONE]; }
 const face = t => { const c = cardOf(t.hero) || D.cards.find(k => k.theme === t.id); return `<span class="disc">${c && c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span>`; };
 function home() {
   const l = slides(), own = D.cards.filter(c => mem.own[c.id]).length; if (si >= l.length) si = 0;
@@ -50,7 +49,7 @@ function home() {
   slide(si);
 }
 function slide(n) {
-  const l = slides(); si = (n + l.length) % l.length; const h = l[si], ti = Math.max(0, D.themes.findIndex(t => t.id === (h.theme || view))), th = D.themes[ti]; theme = ti;
+  const l = slides(); si = (n + l.length) % l.length; const h = l[si], th = nowTheme(), ti = D.themes.indexOf(th); theme = ti;
   $$('#home .hero').forEach((x, i) => { x.classList.toggle('on', i === si); x.setAttribute('aria-hidden', i !== si); });
   const rest = D.themes.map((t, i) => [t, i]).filter(([, i]) => i !== ti);
   $('#rail').innerHTML = `<button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n % 4 + 1) * 92}px;right:${Math.floor(n / 4) * 74}px">${face(t)}<b><span style="font-size:calc(1em * var(--z-theme, 1))">${esc(t.name)}</span></b></button>`).join('')}`;
