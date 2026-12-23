@@ -32,19 +32,34 @@ const tierHTML = (r, s) => `<span class="tr ${r}" style="font-size:${s}px">${r[0
 const plate = (w, id, stops, line) => `<svg class="pl" aria-hidden="true" viewBox="0 0 ${w} 68"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${stops.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><path d="M14 2H${w - 2}V54L${w - 14} 66H2V14z" fill="url(#${id})" stroke="${line}" stroke-width="1.500"/><path d="M17 7H${w - 7}V52L${w - 16} 61H7V17z" fill="none" stroke="${line}" stroke-width=".8" opacity=".7"/></svg>`;
 
 /* ===== 메인 ===== */
-let open = false;
+let open = false, view = null, si = 0, slideT;
+const NONE = { id: '', rarity: 'R', name: '카드가 없어요', img: '' };
+/* 메인에 보일 카드들: 처음에는 핀 꽂은 카드 전부, 테마를 고르면 그 테마의 핀 카드(없으면 대표 카드) */
+function slides() {
+  const pins = (D.pins || []).map(cardOf).filter(c => c && D.themes.some(t => t.id === c.theme)), t = D.themes.find(t => t.id === view), l = t ? pins.filter(c => c.theme === t.id) : pins; if (l.length) return l;
+  const th = t || D.themes[0]; return [cardOf(th.hero) || D.cards.find(c => c.theme === th.id) || NONE];
+}
+const face = t => { const c = cardOf(t.hero) || D.cards.find(k => k.theme === t.id); return `<span class="disc">${c && c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span>`; };
 function home() {
-  const th = D.themes[theme] || D.themes[0], ti = D.themes.indexOf(th), h = cardOf(th.hero) || D.cards.find(c => c.theme === th.id) || { id: '', rarity: 'R', name: '카드가 없어요', img: '' }, own = D.cards.filter(c => mem.own[c.id]).length;
-  const rest = D.themes.map((t, i) => [t, i]).filter(([, i]) => i !== ti);
-  const face = t => { const c = cardOf(t.hero) || D.cards.find(k => k.theme === t.id); return `<span class="disc">${c && c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span>`; };
-  $('#home').innerHTML = `<img class="bg" src="img/bg_black.webp" alt=""><div class="hero ${h.mode === 'sil' ? 'cut' : ''}">${art(h)}</div><img class="bg" src="img/fg_snow.webp" alt=""><div class="vt"></div><div class="vb"></div>
+  const l = slides(), own = D.cards.filter(c => mem.own[c.id]).length; if (si >= l.length) si = 0;
+  $('#home').innerHTML = `<img class="bg" src="img/bg_black.webp" alt="">${l.map(c => `<div class="hero ${c.mode === 'sil' ? 'cut' : ''}">${art(c)}</div>`).join('')}<img class="bg" src="img/fg_snow.webp" alt="" draggable="false"><div class="vt"></div><div class="vb"></div>
     <div class="top"><h1>${T('title')}</h1><span class="chip">${ic('tk', 19)}${T('ticket')}</span><span class="chip">${ic('book', 18)}${own} / ${D.cards.length}</span></div>
-    <div class="rail" id="rail"><button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n % 4 + 1) * 92}px;right:${Math.floor(n / 4) * 74}px">${face(t)}<b><span style="font-size:calc(1em * var(--z-theme, 1))">${esc(t.name)}</span></b></button>`).join('')}</div>
-    <div class="who">${tierHTML(h.rarity, 62)}<div class="nm1">${e(`cards.${idx(h)}.name`, h.name)}</div><div class="sb1">${e(`themes.${ti}.sub`, th.sub)}</div><svg aria-hidden="true" viewBox="0 0 346 10"><path d="M0 5H160M186 5H346" stroke="#e9c48a"/><path d="M173 0l6 5-6 5-6-5z" fill="#e9c48a"/></svg></div>
+    <div class="rail" id="rail"></div><div class="who"></div>
     <div class="go"><button class="one" data-pull="1">${plate(118, 'ga', ['#2c2420', '#1a1512', '#2c2420'], '#e9c48a')}<b>${T('one')}</b><small>${T('oneSub')}</small></button><button class="ten" data-pull="10">${plate(226, 'gb', ['#fff0c8', '#e3b458', '#b98326'], '#fff3d0')}<b>${T('ten')}</b><small>${T('tenSub')}</small></button></div>
     <div class="pills"><button data-pop="rate">${ic('find', 17)}${T('rate')}</button><button data-pop="hist">${ic('log', 17)}${T('hist')}</button><button class="snd" data-snd aria-pressed="${mem.snd}" aria-label="소리">${ic(mem.snd ? 'on' : 'off', 19)}</button></div>`;
-  open = false; rail(false);
+  slide(si);
 }
+function slide(n) {
+  const l = slides(); si = (n + l.length) % l.length; const h = l[si], ti = Math.max(0, D.themes.findIndex(t => t.id === (h.theme || view))), th = D.themes[ti]; theme = ti;
+  $$('#home .hero').forEach((x, i) => { x.classList.toggle('on', i === si); x.setAttribute('aria-hidden', i !== si); });
+  const rest = D.themes.map((t, i) => [t, i]).filter(([, i]) => i !== ti);
+  $('#rail').innerHTML = `<button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n % 4 + 1) * 92}px;right:${Math.floor(n / 4) * 74}px">${face(t)}<b><span style="font-size:calc(1em * var(--z-theme, 1))">${esc(t.name)}</span></b></button>`).join('')}`;
+  const line = '<svg aria-hidden="true" viewBox="0 0 160 10" preserveAspectRatio="none"><path d="M0 5H160" stroke="#e9c48a"/></svg>';
+  $('.who').innerHTML = `${tierHTML(h.rarity, 62)}<div class="nm1">${e(`cards.${idx(h)}.name`, h.name)}</div><div class="sb1">${e(`themes.${ti}.sub`, th.sub)}</div><div class="dots">${line}${l.length > 1 ? l.map((c, i) => `<button data-si="${i}" aria-label="${i + 1}번째 그림, ${esc(c.name)}" ${i === si ? 'aria-current="true"' : ''}><i></i></button>`).join('') : '<span><i></i></span>'}${line}</div>`;
+  open = false; rail(false); clearTimeout(slideT); if (l.length > 1) slideT = setTimeout(auto, Math.max(2, +D.pinSec || 5) * 1000);
+}
+/* 자동 전환: 다른 걸 하고 있을 때는 기다림 */
+function auto() { if (page === 'home' && !run && !open && !document.hidden && $('#pop').hidden && !document.activeElement.closest('.ed')) return slide(si + 1); clearTimeout(slideT); if (page === 'home') slideT = setTimeout(auto, 1000); }
 function rail(o) {
   open = o; const c = $('.th.cur'); if (!c) return; c.setAttribute('aria-expanded', o); c.classList.toggle('open', o);
   const xs = $$('.th.x'); xs.forEach((b, i) => { const d = (o ? i : xs.length - 1 - i) * .07; b.style.transitionDelay = `${d}s,${d}s,${o ? 0 : .5}s`; b.style.transform = o ? 'none' : `translate(${Math.floor(i / 4) * 74}px,${-92 * (i % 4 + 1)}px) scale(.5)`; b.style.opacity = +o; b.style.visibility = o ? 'visible' : 'hidden'; });
@@ -134,16 +149,22 @@ document.addEventListener('click', ev => {
   if (q('[data-end]')) return end(true);
   if (q('[data-skip]')) return run && (run.solo ? end(true) : result());
   if (b = q('.th.cur')) return rail(!open);
-  if (b = q('[data-th]')) { theme = +b.dataset.th; return home(); }
+  if (b = q('[data-th]')) { view = D.themes[+b.dataset.th].id; si = 0; return home(); }
+  if (b = q('[data-si]')) return slide(+b.dataset.si);
   if (open && !q('.rail')) rail(false);
   if (b = q('[data-pop]')) return POP[b.dataset.pop]();
-  if (b = q('[data-go]')) { sure = 0; return go(b.dataset.go); }
+  if (b = q('[data-go]')) { sure = 0; if (page === 'home' && b.dataset.go === 'home') { view = null; si = 0; } return go(b.dataset.go); }
   if (b = q('[data-bt]')) { bt = b.dataset.bt; const x = $('.tabs').scrollLeft; book(); $('.tabs').scrollLeft = x; return; }
   if (q('[data-snd]')) { mem.snd = !mem.snd; save(); if (mem.snd) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); tone(784, 0, .4, .06); } catch (x) {} } return PAGES[page](); }
   if (q('[data-reset]')) { if (!sure) { sure = setTimeout(() => { sure = 0; if (page === 'sets') sets(); }, 3000); return sets(); } clearTimeout(sure); sure = 0; mem.own = {}; mem.hist = []; save(); return sets(); }
   if (q('#play') && run && !q('button')) next();
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('#pop').hidden) $('#pop').hidden = true; else if ((ev.key === ' ' || ev.key === 'Enter') && run && !ev.target.closest('button,.ed')) { ev.preventDefault(); next(); } });
+
+/* 메인 그림 옆으로 밀기 */
+let sx = null;
+$('#home').addEventListener('pointerdown', ev => { sx = ev.target.closest('button,.ed') ? null : [ev.clientX, ev.clientY]; });
+$('#home').addEventListener('pointerup', ev => { if (!sx) return; const x = ev.clientX - sx[0], y = ev.clientY - sx[1]; sx = null; if (Math.abs(x) > 40 && Math.abs(x) > Math.abs(y) && slides().length > 1) slide(si + (x < 0 ? 1 : -1)); });
 
 /* ===== 화면 크기 ===== */
 function size() {
@@ -166,7 +187,7 @@ if (EDIT) {
   bar.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b || !on) return; const z = on.dataset.z; D.size = D.size || {}; D.size[z] = Math.min(200, Math.max(50, (D.size[z] ?? 100) + +b.dataset.d)); sizes(); place(); parent.postMessage({ gacha: 'size', key: z, value: D.size[z] }, location.origin); });
   addEventListener('message', ev => {
     if (ev.source !== parent || ev.origin !== location.origin || !ev.data) return; const m = ev.data;
-    if (m.gacha === 'data') { D = m.data; sizes(); if (m.page) $('#pop').hidden = true; if (theme >= D.themes.length) theme = 0; if (m.theme != null) theme = m.theme; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
+    if (m.gacha === 'data') { D = m.data; sizes(); if (m.page) $('#pop').hidden = true; if (m.page === 'home') { view = m.theme != null && D.themes[m.theme] ? D.themes[m.theme].id : null; si = m.slide || 0; } if (view && !D.themes.some(t => t.id === view)) view = null; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
     if (m.gacha === 'play') start([{ c: cardOf(m.id) }], { solo: true, at: m.at });
     if (m.gacha === 'show') { $('#pop').hidden = true; if (m.what === 'detail') { end(); detail(cardOf(m.id)); } else { start(Array.from({ length: 10 }, (_, i) => ({ c: D.cards[i % D.cards.length] })), { n: 10, at: 99 }); if (m.what === 'result') result(); else $('.nx').hidden = false; } }
     if (m.gacha === 'pull') start(Array.from({ length: 10 }, () => ({ c: pickCard(roll()) })), { n: 10 });

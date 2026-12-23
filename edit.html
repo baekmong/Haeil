@@ -49,6 +49,8 @@ input[type=range]{width:100%;accent-color:#8a5b12;min-height:32px;margin:0}
 #msg.bad{background:#a3182c}#msg button{margin-left:14px;min-height:36px;background:#ffd98f;color:#2a211b}
 .cw{position:relative;display:grid}.cx{position:absolute;right:0;top:0;width:44px;padding:0;background:none;font-size:20px;line-height:1;z-index:1;display:grid;place-items:center}.cx::before{content:'';position:absolute;inset:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #a89a89;z-index:-1}.cx:hover{background:none;color:#a3182c}
 .tr2{display:flex;gap:14px;align-items:flex-end;padding:9px 0;max-width:640px}.tr2 label{flex:1;min-width:0}.z1{align-items:center;border-bottom:1px solid #d9cfc2}.z1 b{flex:1}.zs{display:flex;align-items:center;background:#e2d9cd;border-radius:8px;flex-shrink:0}.zs button{width:44px;padding:0;font-size:20px;background:none}.zs output{width:48px;text-align:center;font-weight:700;font-size:14px}
+#pins{background:#fffdfa;border-radius:12px;padding:14px 16px;margin-top:16px}#pins p{margin:6px 0 0}#pins p svg{vertical-align:-4px;color:#8a5b12}#pins ol{list-style:none;margin:8px 0 0;padding:0}#pins li{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid #e6ddd1}#pins li img{width:40px;height:48px;object-fit:cover;object-position:50% 15%;border-radius:5px}#pins li>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pins li>div{display:flex;gap:4px}#pins li button{padding:0 14px}#pins li button:disabled{opacity:.35;cursor:default}
+.cp{position:absolute;left:0;top:0;min-width:44px;padding:0 13px;background:none;z-index:1;display:flex;align-items:center;gap:3px;color:#66574a}.cp::before{content:'';position:absolute;inset:7px 6px;border-radius:15px;background:#fff;box-shadow:0 0 0 1px #a89a89;z-index:-1}.cp:hover{background:none;color:#8a5b12}.cp[aria-pressed=true]{color:#fff}.cp[aria-pressed=true]::before{background:#8a5b12;box-shadow:none}
 #mg{background:#fffdfa;border-radius:12px;padding:16px;margin-bottom:18px}#mg p{margin:2px 0 8px}.pk{padding:0 14px;border:1px solid #a89a89;border-radius:8px;cursor:pointer}.pk:has(:checked){background:#ffe9bd;border-color:#8a5b12}
 a{color:#2458a0}
 @media (max-width:860px){#wrap{grid-template-columns:minmax(0,1fr);padding:12px}#view{position:static}#view iframe{height:auto;width:min(100%,340px);margin:0 auto}#bar{flex-wrap:wrap;padding:8px 12px}#form,.th{grid-template-columns:1fr}}
@@ -59,7 +61,7 @@ a{color:#2458a0}
 <div id="wrap">
   <section id="view" aria-label="미리보기">
     <div class="jump"><button data-j="home">메인</button><button data-j="book">도감</button><button data-j="lines">대사집</button><button data-j="pull">10회 뽑아 보기</button></div>
-    <iframe id="fr" src="index.html?edit=3" title="가챠 미리보기"></iframe>
+    <iframe id="fr" src="index.html?edit=4" title="가챠 미리보기"></iframe>
     <p class="sm" style="max-width:390px">점선이 있는 글자는 눌러서 바로 고치고, 크기도 바꿀 수 있어요.</p>
   </section>
   <section>
@@ -69,6 +71,6 @@ a{color:#2458a0}
 </div>
 <input type="file" id="pick" accept="image/*" multiple hidden><input type="file" id="one" accept="image/*" hidden><input type="file" id="imp" accept="application/json,.json" hidden>
 <div id="msg" role="alert" hidden></div>
-<script src="edit.js?v=3"></script>
+<script src="edit.js?v=4"></script>
 </body>
 </html>
