@@ -852,5 +852,6 @@
   "SSR": "xmas"
  },
  "vol": 55,
- "sndOn": true
+ "sndOn": true,
+ "pinSec": 3
 }
