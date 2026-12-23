@@ -81,9 +81,9 @@ const LAND = {
 let sndTry = null;
 const setOf = r => { const k = sndTry || (D.snd || {})[r]; return SOUNDS[k] ? k : 'pop'; };
 const live = () => mem.snd && ac && ac.state !== 'closed';
-function sndOn() { try { if (!ac) wire(new (window.AudioContext || window.webkitAudioContext)()); if (ac.state !== 'running') ac.resume(); bus.gain.value = Math.min(150, Math.max(0, D.vol ?? 100)) / 100; } catch (e) {} }
+function sndOn(ctx) { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; if (ctx && ctx !== ac) wire(ctx); if (!ac) wire(new (window.AudioContext || window.webkitAudioContext)()); if (ac.state !== 'running') ac.resume(); bus.gain.value = Math.min(150, Math.max(0, D.vol ?? 100)) / 100; } catch (e) { ac = null; } }
 const evs = (k, r) => [[.65, knock], ...SOUNDS[k][r]].sort((a, b) => a[0] - b[0]);
-function cue(r, a, b) { if (!live()) return; for (const [t, f] of evs(setOf(r), r)) if (a < t && b >= t) f(ac.currentTime + .01); }
+function cue(r, a, b) { if (!live()) return; for (const [t, f] of evs(setOf(r), r)) if (a < t && b >= t) try { f(ac.currentTime + .01); } catch (e) {} }
 function hush(k = .06) { if (ac) cut(ac.currentTime, k); }
 function land(r) { if (live()) { hush(.03); LAND[setOf(r)](ac.currentTime + .02, r); } }
 function deal(n) { if (live()) { hush(.15); for (let i = 0; i < n; i++) noise(ac.currentTime + .03 + i * .055, { len: .06, v: .1, bp: [1600, 3200], q: 1, rev: .2 }); } }

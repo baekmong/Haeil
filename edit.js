@@ -2,7 +2,7 @@
 const REPO = 'baekmong/Haeil', BRANCH = 'main';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 const src = v => /^(data:image\/|https?:\/\/|img\/)/.test(v) ? v : 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(v) + '=w300';
-const LABEL = { game: '브라우저 탭 제목', title: '메인 위 제목', ticket: '티켓 표시', one: '1회 버튼', oneSub: '1회 버튼 작은 글씨', ten: '10회 버튼', tenSub: '10회 버튼 작은 글씨', rate: '확률 버튼', hist: '기록 버튼', nav1: '메뉴 1', nav2: '메뉴 2', nav3: '메뉴 3', nav4: '메뉴 4', result: '결과 화면 제목', again: '다시 뽑기 버튼', back: '돌아가기 버튼', next: '다음 카드 안내', all: '전체 공개 버튼' };
+const LABEL = { game: '브라우저 탭 제목', title: '메인 위 제목', ticket: '티켓 표시', one: '1회 버튼', oneSub: '1회 버튼 작은 글씨', ten: '10회 버튼', tenSub: '10회 버튼 작은 글씨', rate: '확률 버튼', hist: '기록 버튼', nav1: '메뉴 1', nav2: '메뉴 2', nav3: '메뉴 3', nav4: '메뉴 4', result: '결과 화면 제목', again: '다시 뽑기 버튼', back: '돌아가기 버튼', next: '다음 카드 안내', all: '전체 공개 버튼', got: '도감: 뽑은 카드', not: '도감: 아직 못 뽑은 카드' };
 const SETS = { noir: ['누아르', '똑딱이는 초침, 낮은 피아노와 베이스. 조용히 조여 오는 보스 느낌이에요.'], heart: ['심장박동', '쿵쿵 뛰는 심장이 점점 빨라지다가 문이 열리며 터져요. 제일 긴박해요.'], epic: ['영화 예고편', '큰북이 몰아치고 저음이 웅장하게 깔려요. 스케일이 제일 커요.'], xmas: ['크리스마스 밤', '썰매 방울이 다가오다가 북이 몰아치고 큰 종이 울려요. 두근거리지만 무섭진 않아요.'], pop: ['뾰롱', '원래 있던 밝고 가벼운 소리예요.'] };
 const sndOf = r => { const k = (D.snd || {})[r]; return SETS[k] ? k : 'pop'; };
 const ZL = { name: '메인 카드 이름', sub: '메인 이름 아래 한 줄', theme: '테마 이름', head: '도감·대사집·설정 제목', cardName: '도감과 결과의 카드 이름', sceneName: '연출에 나오는 카드 이름', say: 'SSR 등장 대사', bookLine: '대사집과 카드 상세의 대사', desc: '카드 설명' };
@@ -117,7 +117,8 @@ function form(c) {
     <label><span>좌우 위치</span><input type="range" min="0" max="100" data-num data-p="${p}.x" value="${c.x ?? 50}"></label><label><span>위아래 위치</span><input type="range" min="0" max="100" data-num data-p="${p}.y" value="${c.y ?? 20}"></label><label class="w"><span>크기</span><input type="range" min="1" max="2.5" step="0.05" data-num data-p="${p}.z" value="${c.z || 1}"></label>
     <div class="w row" style="justify-content:flex-start"><button class="pri" data-a="play">연출 보기</button><button data-a="still">다 나온 모습 보기</button><button class="del" data-a="delc" style="margin-left:auto">카드 지우기</button></div></div>`;
 }
-function draw() { document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); $('#pan').innerHTML = D ? PAN[tab]() : ''; stat(); }
+const fill = () => { D.text = { got: '획득', not: '미획득', ...D.text }; };
+function draw() { if (D) fill(); document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); $('#pan').innerHTML = D ? PAN[tab]() : ''; stat(); }
 function set(path, v) { const k = path.split('.'), last = k.pop(); let o = D; for (const x of k) { if (!Object.hasOwn(o, x)) return; o = o[x]; } if (!Object.hasOwn(o, last) && !['x', 'y', 'z', 'line', 'desc', 'mode', 'pinSec', 'first', 'vol'].includes(last)) return; o[last] = v; }
 
 /* ---------- 누르기 · 쓰기 ---------- */
@@ -137,7 +138,7 @@ function twice(b, f) { if (armed === b) { armed = null; return f(); } armed = b;
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset, c = D && D.cards.find(c => c.id === sel);
   if (d.zd) { const k = b.parentNode.dataset.zk, v = Math.min(200, Math.max(50, size(k) + +d.zd)); (D.size = D.size || {})[k] = v; b.parentNode.querySelector('output').textContent = v + '%'; touch();
-    const go = { head: 'book', cardName: 'book', bookLine: 'lines', name: 'home', sub: 'home', theme: 'home' }[k] || (/^(title|ticket|one|oneSub|ten|tenSub|rate|hist)$/.test(k) ? 'home' : null); if (go) return show({ page: go });
+    const go = { head: 'book', got: 'book', not: 'book', cardName: 'book', bookLine: 'lines', name: 'home', sub: 'home', theme: 'home' }[k] || (/^(title|ticket|one|oneSub|ten|tenSub|rate|hist)$/.test(k) ? 'home' : null); if (go) return show({ page: go });
     if (/^(result|again|back)$/.test(k)) return post({ gacha: 'show', what: 'result' }); if (/^(next|all)$/.test(k)) return post({ gacha: 'show', what: 'next' });
     if (/^(say|sceneName|desc)$/.test(k)) { const f = x => D.cards.find(c => c.id === sel && x(c)) || D.cards.find(x), c = f(c => k === 'say' ? c.rarity === 'SSR' && c.line : k === 'desc' ? c.desc : true); if (!c) return say(k === 'say' ? '대사가 있는 SSR 카드가 없어요' : '설명이 있는 카드가 없어요', true); return k === 'desc' ? post({ gacha: 'show', what: 'detail', id: c.id }) : post({ gacha: 'play', id: c.id, at: k === 'say' ? 8.5 : 99 }); } return; }
   if (d.tab) { if (tab === 'sound' && d.tab !== 'sound') post({ gacha: 'stop' }); tab = d.tab; return draw(); }
@@ -146,6 +147,9 @@ document.addEventListener('click', ev => {
   if (d.new) { const n = blank(d.new); D.cards.push(n); sel = n.id; touch(); return draw(); }
   if (d.look) return show({ page: 'home', theme: +d.look });
   if (d.delt) { const t = D.themes[+d.delt]; return big(`'${t.name}' 테마를 카드까지 지웠어요`, () => { D.themes.splice(+d.delt, 1); D.cards = D.cards.filter(c => c.theme !== t.id); sel = null; into.theme = 0; }, { page: 'home', theme: 0 }); }
+  if (b.id === 'vx') { $('#view').classList.remove('over'); return post({ gacha: 'stop' }); }
+  if (d.hear || d.a === 'play' || d.a === 'still') { const v = $('#fr').getBoundingClientRect(); if (matchMedia('(max-width:860px)').matches && (v.top < 0 || v.bottom > innerHeight)) $('#view').classList.add('over'); }
+  if (d.hear) { /* 소리는 누른 창에서 켜야 막히지 않음 */ try { window.sndCtx = window.sndCtx || new (window.AudioContext || window.webkitAudioContext)(); window.sndCtx.resume(); } catch (e) {} if (!ready) return say('미리보기가 아직 안 켜졌어요. 새로고침해 주세요.', true); }
   if (d.hear) return post({ gacha: 'sound', set: d.hear, tier: d.r });
   if (d.use) { D.snd = { R: d.use, SR: d.use, SSR: d.use }; touch(); return draw(); }
   if (d.pin) return pin(d.pin);

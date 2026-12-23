@@ -54,7 +54,8 @@ input[type=range]{width:100%;accent-color:#8a5b12;min-height:32px;margin:0}
 .cp{position:absolute;left:0;top:0;min-width:44px;padding:0 13px;background:none;z-index:1;display:flex;align-items:center;gap:3px;color:#66574a}.cp::before{content:'';position:absolute;inset:7px 6px;border-radius:15px;background:#fff;box-shadow:0 0 0 1px #a89a89;z-index:-1}.cp:hover{background:none;color:#8a5b12}.cp[aria-pressed=true]{color:#fff}.cp[aria-pressed=true]::before{background:#8a5b12;box-shadow:none}
 #mg{background:#fffdfa;border-radius:12px;padding:16px;margin-bottom:18px}#mg p{margin:2px 0 8px}.pk{padding:0 14px;border:1px solid #a89a89;border-radius:8px;cursor:pointer}.pk:has(:checked){background:#ffe9bd;border-color:#8a5b12}
 a{color:#2458a0}
-@media (max-width:860px){#wrap{grid-template-columns:minmax(0,1fr);padding:12px}#view{position:static}#view iframe{height:auto;width:min(100%,340px);margin:0 auto}#bar{flex-wrap:wrap;padding:8px 12px}#form,.th{grid-template-columns:1fr}}
+#vx{display:none}
+@media (max-width:860px){#view.over{position:fixed;inset:0;z-index:15;background:rgba(20,14,10,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}#view.over .jump,#view.over p{display:none}#view.over #vx{display:block;flex-shrink:0}#wrap{grid-template-columns:minmax(0,1fr);padding:12px}#view{position:static}#view iframe{height:auto;width:min(100%,340px);margin:0 auto}#view.over iframe{width:auto;height:min(calc(100dvh - 80px),calc((100vw - 20px)*2.164));margin:0}#bar{flex-wrap:wrap;padding:8px 12px}#form,.th{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -62,7 +63,7 @@ a{color:#2458a0}
 <div id="wrap">
   <section id="view" aria-label="미리보기">
     <div class="jump"><button data-j="home">메인</button><button data-j="book">도감</button><button data-j="lines">대사집</button><button data-j="pull">10회 뽑아 보기</button></div>
-    <iframe id="fr" src="index.html?edit=6" title="가챠 미리보기"></iframe>
+    <button id="vx">닫기</button><iframe id="fr" src="index.html?edit=8" title="가챠 미리보기"></iframe>
     <p class="sm" style="max-width:390px">점선이 있는 글자는 눌러서 바로 고치고, 크기도 바꿀 수 있어요.</p>
   </section>
   <section>
@@ -72,6 +73,6 @@ a{color:#2458a0}
 </div>
 <input type="file" id="pick" accept="image/*" multiple hidden><input type="file" id="one" accept="image/*" hidden><input type="file" id="imp" accept="application/json,.json" hidden>
 <div id="msg" role="alert" hidden></div>
-<script src="edit.js?v=6"></script>
+<script src="edit.js?v=8"></script>
 </body>
 </html>

@@ -67,9 +67,10 @@ function rail(o) {
 /* ===== 도감 · 대사집 · 설정 ===== */
 let bt = 'all', sure = 0;
 const mini = (c, o = {}) => `<button class="mc ${c.rarity}" data-det="${esc(c.id)}" aria-label="${esc(c.name)} ${c.rarity}"><span class="pic2">${art(c)}</span>${tierHTML(c.rarity, 19)}${o.nw ? '<em>NEW</em>' : ''}${o.n > 1 ? `<u>×${o.n}</u>` : ''}<span class="mn">${esc(c.name)}</span></button>`;
+const own = c => { const k = has(c) ? 'got' : 'not', n = mem.own[c.id] || 0; return `<span class="ow ${k}"><span style="font-size:calc(1em * var(--z-${k}, 1))">${esc(D.text[k] ?? (k === 'got' ? '획득' : '미획득'))}</span>${n > 1 ? ` ×${n}` : ''}</span>`; };
 function book() {
   const of = t => t === 'all' ? D.cards : D.cards.filter(c => c.theme === t), l = of(bt).slice().sort((a, b) => RANK[a.rarity] - RANK[b.rarity]), n = D.cards.filter(has).length;
-  $('#book').innerHTML = `<header><h2>${T('nav2', 'head')}</h2><div class="mt"><i style="width:${n / Math.max(1, D.cards.length) * 100}%"></i></div><span>${n} / ${D.cards.length}</span></header><div class="tabs">${[{ id: 'all', name: '전체' }, ...D.themes].map(t => `<button data-bt="${esc(t.id)}" aria-pressed="${bt === t.id}">${esc(t.name)} ${of(t.id).filter(has).length}/${of(t.id).length}</button>`).join('')}</div><div class="scroll"><div class="grid">${l.map(c => has(c) ? mini(c, { n: mem.own[c.id] }) : `<div class="lk ${c.rarity}" aria-label="아직 못 뽑은 ${c.rarity} 카드">${tierHTML(c.rarity, 24)}<span>?</span></div>`).join('')}</div></div>`;
+  $('#book').innerHTML = `<header><h2>${T('nav2', 'head')}</h2><div class="mt"><i style="width:${n / Math.max(1, D.cards.length) * 100}%"></i></div><span>${n} / ${D.cards.length}</span></header><div class="tabs">${[{ id: 'all', name: '전체' }, ...D.themes].map(t => `<button data-bt="${esc(t.id)}" aria-pressed="${bt === t.id}">${esc(t.name)} ${of(t.id).filter(has).length}/${of(t.id).length}</button>`).join('')}</div><div class="scroll"><div class="grid">${l.map(c => `<div class="bc">${mini(c)}${own(c)}</div>`).join('')}</div></div>`;
 }
 function lines() {
   const l = D.cards.filter(c => c.rarity === 'SSR');
@@ -122,7 +123,7 @@ const POP = {
   rate() { const n = D.themes[theme]; pop(`<h3>${esc(D.text.rate)}</h3><ul>${['SSR', 'SR', 'R'].map(r => `<li>${tierHTML(r, 26)}<span>${+D.rates[r]}%</span></li>`).join('')}</ul><p>${D.onlyTheme ? `지금은 '${esc(n.name)}' 테마 카드만 나와요. 테마는 오른쪽 위 동그라미에서 바꿔요.` : '모든 테마의 카드가 나와요.'}${D.guarantee ? '<br>10회 뽑기는 SR 이상이 1장은 꼭 나와요.' : ''}</p>`); },
   hist() { pop(`<h3>${esc(D.text.hist)}</h3>${mem.hist.length ? mem.hist.map(h => `<div class="hs"><small>${new Date(h.t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small><p>${h.l.map(([r, n]) => `<span class="${r}">${r} ${esc(n)}</span>`).join(', ')}</p></div>`).join('') : '<p>아직 뽑은 카드가 없어요.</p>'}`); }
 };
-function detail(c) { pop(`<div class="big">${c.img ? `<img src="${esc(src(c.img))}" alt="${esc(c.name)}" data-c="${esc(c.id)}">` : EMPTY}</div>${tierHTML(c.rarity, 30)}<h3>${esc(c.name)}</h3>${c.line ? `<p class="q">“${esc(c.line)}”</p>` : ''}${c.desc ? `<p class="ds">${esc(c.desc)}</p>` : ''}<button class="gold" data-re="${esc(c.id)}">연출 다시 보기</button>`); }
+function detail(c) { pop(`<div class="big">${c.img ? `<img src="${esc(src(c.img))}" alt="${esc(c.name)}" data-c="${esc(c.id)}">` : EMPTY}</div>${tierHTML(c.rarity, 30)}${own(c)}<h3>${esc(c.name)}</h3>${c.line ? `<p class="q">“${esc(c.line)}”</p>` : ''}${c.desc ? `<p class="ds">${esc(c.desc)}</p>` : ''}<button class="gold" data-re="${esc(c.id)}">연출 다시 보기</button>`); }
 
 /* ===== 누르기 ===== */
 document.addEventListener('click', ev => {
@@ -176,13 +177,14 @@ if (EDIT) {
   addEventListener('message', ev => {
     if (ev.source !== parent || ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.gacha === 'data') { D = m.data; sizes(); if (m.page) $('#pop').hidden = true; if (m.page === 'home') { view = m.theme != null && D.themes[m.theme] ? D.themes[m.theme].id : null; si = m.slide || 0; } if (view && !D.themes.some(t => t.id === view)) view = null; if (!run && !document.activeElement.closest('.ed')) go(m.page || page); else if (m.page) { end(); go(m.page); } }
-    if (m.gacha === 'sound') { mem.snd = true; sndOn(); const l = D.cards.filter(c => c.rarity === m.tier); start([{ c: l.find(c => c.img && c.line) || l.find(c => c.img) || l[0] || { id: '', rarity: m.tier, name: '미리 듣기', img: '', mode: 'full' } }], { solo: true }); trySound(m.set); return; }
-    if (m.gacha === 'stop') return end(true);
+    if (m.gacha === 'sound') { mem.snd = true; sndOn(parent.sndCtx); const l = D.cards.filter(c => c.rarity === m.tier); start([{ c: l.find(c => c.img && c.line) || l.find(c => c.img) || l[0] || { id: '', rarity: m.tier, name: '미리 듣기', img: '', mode: 'full' } }], { solo: true }); trySound(m.set); return; }
+    if (m.gacha === 'stop') { if (run) end(true); return; }
     if (m.gacha === 'play') start([{ c: cardOf(m.id) }], { solo: true, at: m.at });
     if (m.gacha === 'show') { $('#pop').hidden = true; if (m.what === 'detail') { end(); detail(cardOf(m.id)); } else { start(Array.from({ length: 10 }, (_, i) => ({ c: D.cards[i % D.cards.length] })), { n: 10, at: 99 }); if (m.what === 'result') result(); else $('.nx').hidden = false; } }
     if (m.gacha === 'pull') start(Array.from({ length: 10 }, () => ({ c: pickCard(roll()) })), { n: 10 });
   });
-  parent.postMessage({ gacha: 'ready' }, location.origin);
+  /* 에디터가 늦게 켜져도 놓치지 않게, 내용을 받을 때까지 계속 알림 */
+  const hello = () => { if (D) return; parent.postMessage({ gacha: 'ready' }, location.origin); setTimeout(hello, 300); }; hello();
 } else {
   fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; sizes(); const live = D.themes.filter(t => D.cards.some(c => c.theme === t.id)); if (live.length) D.themes = live; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
