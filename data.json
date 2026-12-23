@@ -821,7 +821,11 @@
   "desc": 100,
   "sub": 100,
   "sceneName": 70,
-  "bookLine": 80
+  "bookLine": 80,
+  "ten": 85,
+  "tenSub": 80,
+  "oneSub": 80,
+  "one": 85
  },
  "pins": [
   "tmy05kr1swrjb-my05kr1szo3c",
@@ -847,5 +851,6 @@
   "SR": "heart",
   "SSR": "xmas"
  },
- "vol": 55
+ "vol": 55,
+ "sndOn": true
 }
