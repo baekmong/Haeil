@@ -30,12 +30,12 @@ const plate = (w, id, stops, line) => `<svg class="pl" aria-hidden="true" viewBo
 /* ===== 메인 ===== */
 let open = false;
 function home() {
-  const th = D.themes[theme] || D.themes[0], ti = D.themes.indexOf(th), h = cardOf(th.hero) || D.cards.find(c => c.theme === th.id) || D.cards[0], own = D.cards.filter(c => mem.own[c.id]).length;
+  const th = D.themes[theme] || D.themes[0], ti = D.themes.indexOf(th), h = cardOf(th.hero) || D.cards.find(c => c.theme === th.id) || { id: '', rarity: 'R', name: '카드가 없어요', img: '' }, own = D.cards.filter(c => mem.own[c.id]).length;
   const rest = D.themes.map((t, i) => [t, i]).filter(([, i]) => i !== ti);
   const face = t => { const c = cardOf(t.hero) || D.cards.find(k => k.theme === t.id); return `<span class="disc">${c && c.img ? `<img src="${esc(src(c.img))}" alt="" data-c="${esc(c.id)}">` : EMPTY}</span>`; };
   $('#home').innerHTML = `<img class="bg" src="img/bg_black.webp" alt=""><div class="hero ${h.mode === 'sil' ? 'cut' : ''}">${art(h)}</div><img class="bg" src="img/fg_snow.webp" alt=""><div class="vt"></div><div class="vb"></div>
     <div class="top"><h1>${T('title')}</h1><span class="chip">${ic('tk', 19)}${T('ticket')}</span><span class="chip">${ic('book', 18)}${own} / ${D.cards.length}</span></div>
-    <div class="rail" id="rail"><button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n + 1) * 92}px">${face(t)}<b>${esc(t.name)}</b></button>`).join('')}</div>
+    <div class="rail" id="rail"><button class="th cur" aria-expanded="false" aria-label="테마 바꾸기, 지금은 ${esc(th.name)}">${face(th)}<i>${ic('down', 13)}</i><b>${e(`themes.${ti}.name`, th.name)}</b></button>${rest.map(([t, i], n) => `<button class="th x" data-th="${i}" style="top:${(n % 4 + 1) * 92}px;right:${Math.floor(n / 4) * 74}px">${face(t)}<b>${esc(t.name)}</b></button>`).join('')}</div>
     <div class="who">${tierHTML(h.rarity, 62)}<div class="nm1">${e(`cards.${idx(h)}.name`, h.name)}</div><div class="sb1">${e(`themes.${ti}.sub`, th.sub)}</div><svg aria-hidden="true" viewBox="0 0 346 10"><path d="M0 5H160M186 5H346" stroke="#e9c48a"/><path d="M173 0l6 5-6 5-6-5z" fill="#e9c48a"/></svg></div>
     <div class="go"><button class="one" data-pull="1">${plate(118, 'ga', ['#2c2420', '#1a1512', '#2c2420'], '#e9c48a')}<b>${T('one')}</b><small>${T('oneSub')}</small></button><button class="ten" data-pull="10">${plate(226, 'gb', ['#fff0c8', '#e3b458', '#b98326'], '#fff3d0')}<b>${T('ten')}</b><small>${T('tenSub')}</small></button></div>
     <div class="pills"><button data-pop="rate">${ic('find', 17)}${T('rate')}</button><button data-pop="hist">${ic('log', 17)}${T('hist')}</button><button class="snd" data-snd aria-pressed="${mem.snd}" aria-label="소리">${ic(mem.snd ? 'on' : 'off', 19)}</button></div>`;
@@ -43,7 +43,7 @@ function home() {
 }
 function rail(o) {
   open = o; const c = $('.th.cur'); if (!c) return; c.setAttribute('aria-expanded', o); c.classList.toggle('open', o);
-  const xs = $$('.th.x'); xs.forEach((b, i) => { const d = (o ? i : xs.length - 1 - i) * .07; b.style.transitionDelay = `${d}s,${d}s,${o ? 0 : .5}s`; b.style.transform = o ? 'none' : `translateY(${-92 * (i + 1)}px) scale(.5)`; b.style.opacity = +o; b.style.visibility = o ? 'visible' : 'hidden'; });
+  const xs = $$('.th.x'); xs.forEach((b, i) => { const d = (o ? i : xs.length - 1 - i) * .07; b.style.transitionDelay = `${d}s,${d}s,${o ? 0 : .5}s`; b.style.transform = o ? 'none' : `translate(${Math.floor(i / 4) * 74}px,${-92 * (i % 4 + 1)}px) scale(.5)`; b.style.opacity = +o; b.style.visibility = o ? 'visible' : 'hidden'; });
 }
 
 /* ===== 도감 · 대사집 · 설정 ===== */
@@ -126,7 +126,7 @@ document.addEventListener('click', ev => {
   if (t.id === 'pop') return void ($('#pop').hidden = true);
   if (b = q('[data-re]')) { $('#pop').hidden = true; return start([{ c: cardOf(b.dataset.re) }], { solo: true }); }
   if (b = q('[data-det]')) return detail(cardOf(b.dataset.det));
-  if (b = q('[data-pull]')) { const n = +b.dataset.pull; return start(EDIT ? Array.from({ length: n }, () => ({ c: pickCard(roll()) })) : draw(n), { n }); }
+  if (b = q('[data-pull]')) { const n = +b.dataset.pull; if (!D.cards.length) return; return start(EDIT ? Array.from({ length: n }, () => ({ c: pickCard(roll()) })) : draw(n), { n }); }
   if (q('[data-end]')) return end(true);
   if (q('[data-skip]')) return run && (run.solo ? end(true) : result());
   if (b = q('.th.cur')) return rail(!open);
@@ -161,5 +161,5 @@ if (EDIT) {
   });
   parent.postMessage({ gacha: 'ready' }, location.origin);
 } else {
-  fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
+  fetch('data.json?t=' + Date.now(), { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; const live = D.themes.filter(t => D.cards.some(c => c.theme === t.id)); if (live.length) D.themes = live; document.title = D.text.game; go('home'); }).catch(() => { $('#home').innerHTML = '<p class="err">내용을 불러오지 못했어요. 새로고침해 주세요.</p>'; });
 }
